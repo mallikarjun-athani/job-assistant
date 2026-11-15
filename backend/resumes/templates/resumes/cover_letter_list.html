@@ -1,0 +1,384 @@
+{% extends "base.html" %}
+
+{% block title %}Cover Letters | AutoApply AI{% endblock %}
+
+{% block content %}
+<style>
+.cl-page {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    max-width: 960px;
+    margin: 0 auto;
+}
+.cl-header h1 {
+    margin: 0 0 8px;
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+.cl-header p {
+    margin: 0;
+    color: #64748b;
+    font-size: 0.95rem;
+    line-height: 1.5;
+}
+.card {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+/* ── Generator ── */
+.gen-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 6px;
+}
+.gen-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: #eef2ff;
+    color: #4f46e5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    flex-shrink: 0;
+}
+.gen-title h2 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+.gen-sub {
+    margin: 0 0 20px;
+    font-size: 0.85rem;
+    color: #64748b;
+    line-height: 1.5;
+}
+.cl-field { margin-bottom: 18px; }
+.cl-field label {
+    display: block;
+    margin-bottom: 7px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: #0f172a;
+}
+.cl-field textarea,
+.cl-field select {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.88rem;
+    font-family: inherit;
+    color: #1e293b;
+    background: white;
+    line-height: 1.5;
+}
+.cl-field textarea:focus,
+.cl-field select:focus {
+    outline: none;
+    border-color: #4f46e5;
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+}
+.cl-help {
+    display: block;
+    margin-top: 6px;
+    font-size: 0.75rem;
+    color: #64748b;
+    line-height: 1.4;
+}
+.cl-char-count {
+    margin-top: 6px;
+    font-size: 0.72rem;
+    color: #94a3b8;
+    text-align: right;
+}
+.cl-errors {
+    margin: 0 0 18px;
+    padding: 12px 16px;
+    border-left: 4px solid #ef4444;
+    border-radius: 0 6px 6px 0;
+    background: #fef2f2;
+    color: #991b1b;
+    font-size: 0.85rem;
+}
+.cl-errors ul { margin: 6px 0 0; padding-left: 18px; }
+
+.btn-primary {
+    background: #4f46e5;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    font-family: inherit;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+.btn-primary:hover { background: #4338ca; }
+
+.btn-outline {
+    background: white;
+    border: 1px solid #cbd5e1;
+    color: #475569;
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    font-family: inherit;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+.btn-outline:hover { background: #f8fafc; border-color: #94a3b8; }
+.btn-outline.danger { border-color: #fca5a5; color: #ef4444; }
+.btn-outline.danger:hover { background: #fef2f2; border-color: #f87171; }
+
+.notice {
+    padding: 14px 16px;
+    border-radius: 8px;
+    background: #fffbeb;
+    border-left: 4px solid #f59e0b;
+    color: #92400e;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    margin-bottom: 18px;
+}
+.notice a { color: #92400e; font-weight: 600; }
+
+/* ── Saved letters ── */
+.cl-list-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+.cl-list-header h2 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+.cl-count {
+    background: #f1f5f9;
+    color: #475569;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+.cl-grid { display: flex; flex-direction: column; gap: 12px; }
+.cl-card {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: box-shadow 0.2s, border-color 0.2s;
+}
+.cl-card:hover {
+    box-shadow: 0 10px 25px -8px rgba(0, 0, 0, 0.08);
+    border-color: #cbd5e1;
+}
+.cl-card-top { display: flex; gap: 14px; align-items: flex-start; }
+.cl-card-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: #eef2ff;
+    color: #4f46e5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 1.1rem;
+}
+.cl-card-info { flex: 1; min-width: 0; }
+.cl-card-title {
+    margin: 0 0 3px;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #0f172a;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.cl-card-meta {
+    font-size: 0.8rem;
+    color: #64748b;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.cl-preview {
+    font-size: 0.85rem;
+    color: #475569;
+    line-height: 1.6;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 12px 14px;
+    max-height: 96px;
+    overflow: hidden;
+    position: relative;
+}
+.cl-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    border-top: 1px solid #f1f5f9;
+    padding-top: 12px;
+}
+.cl-empty {
+    text-align: center;
+    padding: 40px 20px;
+    border: 1px dashed #cbd5e1;
+    border-radius: 16px;
+    color: #64748b;
+}
+.cl-empty h3 { margin: 12px 0 4px; font-size: 1.05rem; color: #0f172a; }
+</style>
+
+<div class="cl-page">
+
+    <div class="cl-header">
+        <h1>Cover Letters</h1>
+        <p>Paste a job description and AI turns it into a tailored cover letter written from your real resume. Review it, download it, and keep as many as you need.</p>
+    </div>
+
+    <!-- Generator -->
+    <div class="card">
+        <div class="gen-title">
+            <div class="gen-icon">✉️</div>
+            <h2>Generate a Cover Letter</h2>
+        </div>
+        <p class="gen-sub">Add the job description below. The letter is built only from facts in your resume, so nothing gets invented.</p>
+
+        {% if not has_resume %}
+            <div class="notice">
+                You need a resume before AI can write an accurate cover letter.
+                <a href="{% url 'resumes:resume_builder' %}">Upload your resume →</a>
+            </div>
+        {% endif %}
+
+        <form method="post" id="cover-letter-form">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="cl-errors">
+                    <strong>We couldn't generate the cover letter.</strong>
+                    <ul>
+                        {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+
+            <div class="cl-field">
+                <label for="{{ form.job_description.id_for_label }}">{{ form.job_description.label }}</label>
+                {{ form.job_description }}
+                <span class="cl-help">{{ form.job_description.help_text }}</span>
+                {% for error in form.job_description.errors %}<span class="cl-help" style="color: #dc2626;">{{ error }}</span>{% endfor %}
+                <div class="cl-char-count" id="cl-char-count">0 characters</div>
+            </div>
+
+            <div class="cl-field">
+                <label for="{{ form.resume.id_for_label }}">{{ form.resume.label }}</label>
+                {{ form.resume }}
+                <span class="cl-help">{{ form.resume.help_text }}</span>
+                {% for error in form.resume.errors %}<span class="cl-help" style="color: #dc2626;">{{ error }}</span>{% endfor %}
+            </div>
+
+            {{ form.job_pk }}
+
+            <button type="submit" class="btn-primary" {% if not has_resume %}disabled style="opacity: 0.55; cursor: not-allowed;"{% endif %}>
+                ✨ Generate Cover Letter
+            </button>
+        </form>
+    </div>
+
+    <!-- Saved letters -->
+    <div>
+        <div class="cl-list-header">
+            <h2>Your Cover Letters</h2>
+            <span class="cl-count">{{ cover_letters|length }}</span>
+        </div>
+
+        {% if cover_letters %}
+            <div class="cl-grid">
+                {% for cover_letter in cover_letters %}
+                    <div class="cl-card">
+                        <div class="cl-card-top">
+                            <div class="cl-card-icon">✉️</div>
+                            <div class="cl-card-info">
+                                <h3 class="cl-card-title" title="{{ cover_letter.display_role }}">{{ cover_letter.display_role }}</h3>
+                                <div class="cl-card-meta">
+                                    <span>Created {{ cover_letter.created_at|date:"M j, Y" }}</span>
+                                    <span>·</span>
+                                    <span>{{ cover_letter.word_count }} words</span>
+                                    {% if cover_letter.resume %}
+                                        <span>·</span>
+                                        <span title="{{ cover_letter.resume.original_filename }}">From {{ cover_letter.resume.original_filename }}</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="cl-preview">{{ cover_letter.content|truncatechars:320 }}</div>
+
+                        <div class="cl-actions">
+                            <a href="{% url 'resumes:cover_letter_detail' cover_letter.pk %}" class="btn-outline">👁️ View</a>
+                            <a href="{% url 'resumes:cover_letter_download' cover_letter.pk %}" class="btn-outline">⬇️ Download DOCX</a>
+                            <a href="{% url 'resumes:cover_letter_download' cover_letter.pk %}?format=txt" class="btn-outline">⬇️ TXT</a>
+                            <a href="{% url 'resumes:cover_letter_delete' cover_letter.pk %}" class="btn-outline danger">🗑️ Delete</a>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="cl-empty">
+                <div style="font-size: 2rem;">✉️</div>
+                <h3>No cover letters yet</h3>
+                <p>Paste a job description above and your first cover letter will appear here.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    var form = document.getElementById('cover-letter-form');
+    if (!form) return;
+    var textarea = form.querySelector('textarea[name="job_description"]');
+    var counter = document.getElementById('cl-char-count');
+    if (!textarea || !counter) return;
+
+    function updateCount() {
+        var length = textarea.value.trim().length;
+        counter.textContent = length + (length === 1 ? ' character' : ' characters');
+    }
+    textarea.addEventListener('input', updateCount);
+    updateCount();
+})();
+</script>
+{% endblock %}

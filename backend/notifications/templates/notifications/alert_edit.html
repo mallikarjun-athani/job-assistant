@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Job Alert | AutoApply AI{% endblock %}
+
+{% block content %}
+<style>
+.alerts-page {
+    max-width: 640px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+.card {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 28px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+.field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 16px;
+}
+.field-group label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #334155;
+}
+.field-hint {
+    font-size: 0.75rem;
+    color: #94a3b8;
+}
+.field-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    font-family: inherit;
+    font-size: 0.9rem;
+    color: #1e293b;
+    background: #f8fafc;
+}
+.field-input:focus {
+    outline: none;
+    border-color: #6366f1;
+    background: white;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+}
+.field-checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    margin-bottom: 20px;
+}
+.btn-save {
+    background: #4f46e5;
+    color: white;
+    font-weight: 600;
+    padding: 11px 20px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    text-decoration: none;
+}
+.btn-cancel {
+    background: #f1f5f9;
+    color: #475569;
+    font-weight: 600;
+    padding: 11px 20px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    cursor: pointer;
+    text-decoration: none;
+    font-family: inherit;
+}
+</style>
+
+<div class="alerts-page">
+    <div>
+        <a href="{% url 'notifications:alert_list' %}" style="color: #64748b; font-size: 0.88rem; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; margin-bottom: 12px;">
+            ← Back to Job Alerts
+        </a>
+        <h1 style="font-size: 1.5rem; font-weight: 700; color: #0f172a; margin: 0;">Edit Job Alert</h1>
+    </div>
+
+    <div class="card">
+        <form method="post">
+            {% csrf_token %}
+            
+            <div class="field-group">
+                <label for="id_keywords">Keywords / Roles *</label>
+                {{ form.keywords }}
+                <span class="field-hint">Comma separated</span>
+                {% if form.keywords.errors %}
+                    <span style="color: #ef4444; font-size: 0.78rem;">{{ form.keywords.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <div class="field-group">
+                <label for="id_location">Location</label>
+                {{ form.location }}
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                <div class="field-group">
+                    <label for="id_employment_type">Job Type</label>
+                    {{ form.employment_type }}
+                </div>
+                <div class="field-group">
+                    <label for="id_experience_level">Experience</label>
+                    {{ form.experience_level }}
+                </div>
+            </div>
+
+            <div class="field-group">
+                <label for="id_frequency">Frequency</label>
+                {{ form.frequency }}
+            </div>
+
+            <div class="field-checkbox-row">
+                {{ form.use_resume_skills }}
+                <label for="id_use_resume_skills" style="cursor: pointer; margin: 0; font-size: 0.85rem; font-weight: 500;">
+                    Match against my resume skills
+                </label>
+            </div>
+
+            <div style="display: flex; gap: 12px; margin-top: 10px;">
+                <button type="submit" class="btn-save">Save Changes</button>
+                <a href="{% url 'notifications:alert_list' %}" class="btn-cancel">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

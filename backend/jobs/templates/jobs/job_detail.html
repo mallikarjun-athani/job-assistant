@@ -3,33 +3,395 @@
 {% block title %}{{ job.title }} | Job Detail{% endblock %}
 
 {% block content %}
-<section class="page-heading">
-    <div>
-        <p class="eyebrow">Job details</p>
-        <h1>{{ job.title }}</h1>
-    </div>
-</section>
+<style>
+.jd-wrap {
+    max-width: 1040px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+.jd-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #64748b;
+    text-decoration: none;
+    transition: color 0.15s;
+}
+.jd-back:hover { color: #4f46e5; }
 
-<article class="job-detail-card">
-    <p><strong>Company:</strong> {{ job.company_name }}</p>
-    <p><strong>Location:</strong> {{ job.location }}</p>
-    {% if job.employment_type %}<p><strong>Employment Type:</strong> {{ job.employment_type }}</p>{% endif %}
-    {% if job.experience_level %}<p><strong>Experience Level:</strong> {{ job.experience_level }}</p>{% endif %}
-    {% if job.salary_min or job.salary_max %}
-        <p><strong>Salary:</strong>
-            {% if job.salary_currency %}{{ job.salary_currency }} {% endif %}
-            {% if job.salary_min %}{{ job.salary_min }}{% endif %}
-            {% if job.salary_min and job.salary_max %} - {% endif %}
-            {% if job.salary_max %}{{ job.salary_max }}{% endif %}
-        </p>
+.jd-hero {
+    position: relative;
+    overflow: hidden;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 18px;
+    padding: 26px 28px;
+    box-shadow: 0 1px 2px rgba(15,23,42,0.04);
+}
+.jd-hero::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 5px;
+    background: linear-gradient(90deg, #4f46e5 0%, #6366f1 45%, #a855f7 100%);
+}
+.jd-hero-top {
+    display: flex;
+    gap: 18px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+}
+.jd-logo {
+    width: 64px; height: 64px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);
+    border: 1px solid #e0e7ff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem; font-weight: 800; color: #4f46e5;
+    font-family: monospace;
+    flex-shrink: 0;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.7);
+}
+.jd-headline { flex: 1; min-width: 240px; }
+.jd-title {
+    margin: 0 0 6px;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.25;
+}
+.jd-sub {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    color: #64748b;
+    font-size: 0.88rem;
+    font-weight: 500;
+}
+.jd-sub .jd-company { color: #4f46e5; font-weight: 700; }
+.jd-dot { color: #cbd5e1; }
+
+.jd-badges {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: 16px;
+}
+.jd-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #f8fafc;
+    border: 1px solid #eef2f7;
+    color: #475569;
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.jd-pill.src { background: #faf5ff; border-color: #f3e8ff; color: #9333ea; }
+.jd-match {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    border: 1px solid transparent;
+}
+.jd-match.high { background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%); color: #15803d; border-color: #a7f3d0; }
+.jd-match.mid  { background: linear-gradient(135deg, #fef9c3 0%, #fef08a 100%); color: #a16207; border-color: #fde68a; }
+.jd-match.low  { background: #f1f5f9; color: #64748b; border-color: #e2e8f0; }
+
+.jd-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 22px;
+    padding-top: 20px;
+    border-top: 1px solid #f1f5f9;
+}
+.jd-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: none;
+    border-radius: 12px;
+    padding: 11px 22px;
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+}
+.jd-btn-applied {
+    background: white;
+    border: 1px dashed #86efac;
+    color: #047857;
+    box-shadow: none;
+}
+.jd-btn-applied:hover { background: #f0fdf4; border-color: #22c55e; transform: translateY(-1px); }
+.jd-btn-apply {
+    background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
+    color: white;
+    box-shadow: 0 8px 18px -8px rgba(79,70,229,0.7);
+}
+.jd-btn-apply:hover { background: linear-gradient(135deg, #4338ca 0%, #4f46e5 100%); transform: translateY(-1px); }
+.jd-btn-ghost {
+    background: white;
+    border: 1px solid #c7d2fe;
+    color: #4338ca;
+    box-shadow: none;
+}
+.jd-btn-ghost:hover { background: #eef2ff; transform: translateY(-1px); }
+.jd-muted { color: #94a3b8; font-size: 0.85rem; }
+.jd-hint {
+    margin: 10px 0 0;
+    font-size: 0.78rem;
+    color: #94a3b8;
+    line-height: 1.5;
+}
+.jd-hint strong { color: #64748b; font-weight: 600; }
+
+.jd-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 12px;
+}
+.jd-meta {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 16px 18px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    transition: border-color 0.2s, transform 0.2s;
+}
+.jd-meta:hover { border-color: #c7d2fe; transform: translateY(-1px); }
+.jd-meta-icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    background: #eef2ff;
+    color: #4f46e5;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem;
+    flex-shrink: 0;
+}
+.jd-meta-label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #94a3b8;
+    margin-bottom: 3px;
+}
+.jd-meta-value { font-size: 0.88rem; font-weight: 600; color: #0f172a; word-break: break-word; }
+
+.jd-card {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 18px;
+    padding: 24px 28px;
+    box-shadow: 0 1px 2px rgba(15,23,42,0.04);
+}
+.jd-card-title {
+    margin: 0 0 14px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.jd-description {
+    color: #334155;
+    font-size: 0.92rem;
+    line-height: 1.75;
+    white-space: normal;
+}
+.jd-description p { margin: 0 0 12px; }
+.jd-description p:last-child { margin-bottom: 0; }
+
+.jd-tracked {
+    background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%);
+    border: 1px solid #bbf7d0;
+    border-radius: 18px;
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+.jd-tracked-info { display: flex; flex-direction: column; gap: 6px; }
+.jd-tracked-title { font-size: 0.95rem; font-weight: 700; color: #065f46; }
+.jd-tracked-facts { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.78rem; color: #047857; font-weight: 500; }
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border: 1px solid transparent;
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    width: fit-content;
+}
+.st-neutral { background: #f1f5f9; color: #475569; border-color: #e2e8f0; }
+.st-indigo  { background: #eef2ff; color: #4338ca; border-color: #c7d2fe; }
+.st-sky     { background: #e0f2fe; color: #0369a1; border-color: #bae6fd; }
+.st-violet  { background: #f5f3ff; color: #6d28d9; border-color: #ddd6fe; }
+.st-amber   { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+.st-green   { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+.st-red     { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+.st-slate   { background: #f8fafc; color: #475569; border-color: #cbd5e1; }
+</style>
+
+<div class="jd-wrap">
+
+    <a href="{% url 'jobs:job_list' %}" class="jd-back">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        Back to Find Jobs
+    </a>
+
+    <section class="jd-hero">
+        <div class="jd-hero-top">
+            <div class="jd-logo">{{ job.company_name|slice:":2"|upper }}</div>
+            <div class="jd-headline">
+                <h1 class="jd-title">{{ job.title }}</h1>
+                <div class="jd-sub">
+                    <span class="jd-company">{{ job.company_name|default:"Confidential Employer" }}</span>
+                    {% if job.location %}<span class="jd-dot">•</span><span>{{ job.location }}</span>{% endif %}
+                    {% if job.posted_at %}<span class="jd-dot">•</span><span>Posted {{ job.posted_at|timesince }} ago</span>{% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="jd-badges">
+            {% if match_score is not None %}
+                {% if match_score >= 60 %}
+                    <span class="jd-match high">🎯 {{ match_score }}% Match</span>
+                {% elif match_score >= 25 %}
+                    <span class="jd-match mid">~ {{ match_score }}% Match</span>
+                {% else %}
+                    <span class="jd-match low">{{ match_score }}% Match</span>
+                {% endif %}
+            {% endif %}
+            {% if job.employment_type %}<span class="jd-pill">💼 {{ job.employment_type }}</span>{% endif %}
+            {% if job.experience_level %}<span class="jd-pill">🎓 {{ job.experience_level }}</span>{% endif %}
+            {% if job.category %}<span class="jd-pill">🗂️ {{ job.category }}</span>{% endif %}
+            {% if job.source %}<span class="jd-pill src">🌐 {{ job.source }}</span>{% endif %}
+        </div>
+
+        <div class="jd-actions">
+            {% if application %}
+                <span class="status-badge st-{{ application.status_tone }}">{{ application.status_icon }} {{ application.get_status_display }}</span>
+                <a class="jd-btn jd-btn-ghost" href="{% url 'applications:application_detail' application.pk %}">View Tracking →</a>
+            {% else %}
+                <form method="post" action="{% url 'applications:track' job.pk %}" style="margin:0;">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <input type="hidden" name="status" value="applied">
+                    <input type="hidden" name="apply_channel" value="company_site">
+                    <button type="submit" class="jd-btn jd-btn-applied" title="Use this only after you have sent the application">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+                        I have applied
+                    </button>
+                </form>
+
+                {% if safe_url %}
+                    <a class="jd-btn jd-btn-apply" href="{{ safe_url }}" target="_blank" rel="noopener noreferrer">
+                        Apply on Company Site
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                    </a>
+                {% else %}
+                    <span class="jd-muted">Original job link is unavailable.</span>
+                {% endif %}
+            {% endif %}
+        </div>
+        {% if not application %}
+            <p class="jd-hint">
+                <strong>How to track:</strong> apply on the company site first, then click <strong>I have applied</strong> to start tracking this application here.
+            </p>
+        {% endif %}
+    </section>
+
+    {% if application %}
+    <section class="jd-tracked">
+        <div class="jd-tracked-info">
+            <div class="jd-tracked-title">You applied to this job — tracking is active</div>
+            <div class="jd-tracked-facts">
+                <span>Applied {{ application.applied_at|date:"M d, Y" }}</span>
+                <span>via {{ application.get_apply_channel_display }}</span>
+                <span>{{ application.days_open }} day{% if application.days_open != 1 %}s{% endif %} in pipeline</span>
+            </div>
+        </div>
+    </section>
     {% endif %}
-    {% if job.posted_at %}<p><strong>Posted Date:</strong> {{ job.posted_at|date:"M d, Y" }}</p>{% endif %}
-    <p><strong>Source:</strong> {{ job.source }}</p>
-    {% if job.description %}<div class="job-description"><strong>Job Description:</strong><p>{{ job.description|linebreaksbr }}</p></div>{% endif %}
-    {% if safe_url %}
-        <p><a class="button" href="{{ safe_url }}" target="_blank" rel="noopener noreferrer">Apply / View Original Job</a></p>
-    {% else %}
-        <p class="muted">Original job link is unavailable.</p>
-    {% endif %}
-</article>
+
+    <div class="jd-meta-grid">
+        {% if job.salary_min or job.salary_max %}
+            <div class="jd-meta">
+                <div class="jd-meta-icon">💰</div>
+                <div>
+                    <div class="jd-meta-label">Salary</div>
+                    <div class="jd-meta-value">
+                        {% if job.salary_currency %}{{ job.salary_currency }} {% endif %}
+                        {% if job.salary_min and job.salary_max %}{{ job.salary_min }} – {{ job.salary_max }}
+                        {% elif job.salary_min %}From {{ job.salary_min }}
+                        {% else %}Up to {{ job.salary_max }}{% endif %}
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+        <div class="jd-meta">
+            <div class="jd-meta-icon">📍</div>
+            <div>
+                <div class="jd-meta-label">Location</div>
+                <div class="jd-meta-value">{{ job.location|default:"Not specified" }}</div>
+            </div>
+        </div>
+        <div class="jd-meta">
+            <div class="jd-meta-icon">💼</div>
+            <div>
+                <div class="jd-meta-label">Employment</div>
+                <div class="jd-meta-value">{{ job.employment_type|default:"Not specified" }}</div>
+            </div>
+        </div>
+        <div class="jd-meta">
+            <div class="jd-meta-icon">🎓</div>
+            <div>
+                <div class="jd-meta-label">Experience</div>
+                <div class="jd-meta-value">{{ job.experience_level|default:"Not specified" }}</div>
+            </div>
+        </div>
+    </div>
+
+    <section class="jd-card">
+        <h2 class="jd-card-title">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+            About this role
+        </h2>
+        {% if job.description %}
+            <div class="jd-description">{{ job.description|linebreaksbr }}</div>
+        {% else %}
+            <p class="jd-muted">No job description was provided for this listing.</p>
+        {% endif %}
+    </section>
+
+</div>
 {% endblock %}

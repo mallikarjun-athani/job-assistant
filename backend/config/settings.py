@@ -1,3 +1,5 @@
+
+import dj_database_url
 """
 Django settings for config project.
 
@@ -26,7 +28,18 @@ if not SECRET_KEY:
     raise ImproperlyConfigured('Set SECRET_KEY in the project root .env file.')
 
 DEBUG = os.getenv('DEBUG', 'False').lower() in ('true', '1', 'yes')
-ALLOWED_HOSTS = ['localhost', '127.0.0.1']
+ALLOWED_HOSTS = ['localhost', '127.0.0.1', '.onrender.com']
+RENDER_EXTERNAL_HOSTNAME = os.getenv('RENDER_EXTERNAL_HOSTNAME')
+if RENDER_EXTERNAL_HOSTNAME:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+
+CSRF_TRUSTED_ORIGINS = [
+    'https://*.onrender.com',
+]
+if RENDER_EXTERNAL_HOSTNAME:
+    CSRF_TRUSTED_ORIGINS.append(f'https://{RENDER_EXTERNAL_HOSTNAME}')
+
+
 GROQ_API_KEY = os.getenv('GROQ_API_KEY', '')
 GROQ_MODEL = os.getenv('GROQ_MODEL', 'openai/gpt-oss-20b')
 ADZUNA_APP_ID = os.getenv('ADZUNA_APP_ID', '')
@@ -36,24 +49,23 @@ ADZUNA_BASE_URL = os.getenv('ADZUNA_BASE_URL', 'https://api.adzuna.com/v1/api')
 ADZUNA_REQUEST_TIMEOUT = float(os.getenv('ADZUNA_REQUEST_TIMEOUT', '10'))
 JOB_DISCOVERY_MAX_QUERIES = int(os.getenv('JOB_DISCOVERY_MAX_QUERIES', '5'))
 JOB_DISCOVERY_JOBS_PER_QUERY = int(os.getenv('JOB_DISCOVERY_JOBS_PER_QUERY', '10'))
+# VeriWorkly ATS Engine (runs offline via Node.js @veriworkly/ats-engine)
+VERIWORKLY_ATS_TIMEOUT = float(os.getenv('VERIWORKLY_ATS_TIMEOUT', '60'))
+VERIWORKLY_API_KEY = os.getenv('VERIWORKLY_API_KEY', '')
 
 
 # Application definition
 
-INSTALLED_APPS = [
-    'django.contrib.admin',
-    'django.contrib.auth',
-    'django.contrib.contenttypes',
-    'django.contrib.sessions',
-    'django.contrib.messages',
-    'django.contrib.staticfiles',
-    'accounts.apps.AccountsConfig',
-    'resumes.apps.ResumesConfig',
-    'jobs.apps.JobsConfig',
-    'applications.apps.ApplicationsConfig',
-    'matching.apps.MatchingConfig',
-    'ai_assistant.apps.AiAssistantConfig',
+ALLOWED_HOSTS = ['localhost', '127.0.0.1', '.onrender.com']
+RENDER_EXTERNAL_HOSTNAME = os.getenv('RENDER_EXTERNAL_HOSTNAME')
+if RENDER_EXTERNAL_HOSTNAME:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+
+CSRF_TRUSTED_ORIGINS = [
+    'https://*.onrender.com',
 ]
+if RENDER_EXTERNAL_HOSTNAME:
+    CSRF_TRUSTED_ORIGINS.append(f'https://{RENDER_EXTERNAL_HOSTNAME}')
 AUTH_USER_MODEL = 'accounts.User'
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'dashboard'
@@ -61,6 +73,7 @@ LOGOUT_REDIRECT_URL = 'login'
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',  # <-- ADD THIS LINE
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -79,13 +92,18 @@ TEMPLATES = [
             BASE_DIR / 'accounts' / 'templates',
         ],
         'APP_DIRS': True,
-        'OPTIONS': {
-            'context_processors': [
-                'django.template.context_processors.request',
-                'django.contrib.auth.context_processors.auth',
-                'django.contrib.messages.context_processors.messages',
-            ],
-        },
+            'OPTIONS': {
+                'context_processors': [
+                    'django.template.context_processors.request',
+                    'django.contrib.auth.context_processors.auth',
+                    'django.contrib.messages.context_processors.messages',
+                    'applications.context_processors.active_section',
+                    'applications.context_processors.application_badges',
+                    'applications.context_processors.tracked_job_ids',
+                    'applications.context_processors.adzuna_tracker_statuses',
+                    'notifications.context_processors.notification_count',
+                ],
+            },
     },
 ]
 
@@ -105,6 +123,14 @@ DATABASES = {
         'PORT': os.getenv('DATABASE_PORT', '5432'),
     }
 }
+
+DATABASE_URL = os.getenv('DATABASE_URL')
+if DATABASE_URL:
+    DATABASES['default'] = dj_database_url.config(
+        default=DATABASE_URL,
+        conn_max_age=600,
+        conn_health_checks=True,
+    )
 
 
 # Password validation
@@ -142,6 +168,7 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
 STATIC_URL = 'static/'
+STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 STATICFILES_DIRS = [PROJECT_ROOT / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
@@ -152,3 +179,16 @@ MEDIA_ROOT = PROJECT_ROOT / 'media'
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# Email Configuration
+# Uses SMTP to send actual emails. Make sure to add these to your .env file.
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'AutoApply AI <noreply@autoapply.ai>')
+
+EMAIL_HOST = os.getenv('EMAIL_HOST', 'smtp.gmail.com')
+EMAIL_PORT = int(os.getenv('EMAIL_PORT', '587'))
+EMAIL_USE_TLS = True
+EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '')
+# For Gmail, this should be an "App Password", not your regular account password
+EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
+

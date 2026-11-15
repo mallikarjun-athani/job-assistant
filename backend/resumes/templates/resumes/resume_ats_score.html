@@ -1,0 +1,532 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}ATS Score — {{ resume.original_filename }} | AutoApply AI{% endblock %}
+
+{% block content %}
+<style>
+/* ── ATS Score Page ── */
+.ats-page {
+    max-width: 900px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+.ats-hero {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+.ats-hero-icon {
+    width: 56px; height: 56px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+}
+.ats-hero-icon svg { color: white; }
+.ats-hero-text h1 { margin: 0 0 2px; font-size: 1.5rem; font-weight: 700; color: #0f172a; }
+.ats-hero-text p  { margin: 0; font-size: 0.88rem; color: #64748b; }
+
+/* Flash messages */
+.flash {
+    padding: 12px 14px; border-radius: 10px;
+    font-size: 0.85rem; font-weight: 500; border: 1px solid transparent;
+}
+.flash.success { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+.flash.warning { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+.flash.info    { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+.flash.error   { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+
+/* ── Score Form Card ── */
+.score-form-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+.score-form-card h2 {
+    margin: 0 0 4px; font-size: 1.15rem; font-weight: 700; color: #0f172a;
+}
+.score-form-card .subtitle {
+    margin: 0 0 18px; font-size: 0.85rem; color: #64748b; line-height: 1.5;
+}
+.jd-label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 600;
+    font-size: 0.85rem;
+    color: #334155;
+}
+.jd-textarea {
+    width: 100%;
+    min-height: 130px;
+    padding: 12px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 0.88rem;
+    color: #1e293b;
+    resize: vertical;
+    transition: border-color 0.15s;
+    background: #f8fafc;
+    box-sizing: border-box;
+}
+.jd-textarea:focus {
+    outline: none;
+    border-color: #6366f1;
+    box-shadow: 0 0 0 3px rgba(99,102,241,0.12);
+    background: #fff;
+}
+.jd-optional {
+    font-size: 0.75rem;
+    color: #94a3b8;
+    font-weight: 400;
+    margin-left: 6px;
+}
+.score-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    margin-top: 16px;
+    padding: 11px 24px;
+    background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.12s, box-shadow 0.15s;
+}
+.score-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba(99,102,241,0.35);
+}
+.score-btn svg { flex-shrink: 0; }
+
+.not-configured {
+    padding: 14px 16px;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 10px;
+    font-size: 0.82rem;
+    color: #92400e;
+    line-height: 1.6;
+}
+.not-configured code {
+    background: #fef3c7; padding: 1px 5px; border-radius: 4px; font-size: 0.78rem;
+}
+
+/* ── Score Result Card ── */
+.score-result {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+.score-result-header {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+}
+.score-rings {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+.score-ring-large {
+    width: 96px; height: 96px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.8rem; font-weight: 800; color: #0f172a; background: #fff;
+    border: 8px solid #e2e8f0;
+    transition: border-color 0.3s;
+}
+.score-ring-small {
+    width: 72px; height: 72px; border-radius: 50%; flex-shrink: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 1.1rem; font-weight: 800; color: #0f172a; background: #fff;
+    border: 6px solid #e2e8f0;
+}
+.score-ring-small .ring-label {
+    font-size: 0.55rem; font-weight: 600; color: #64748b; margin-top: 1px;
+    text-transform: uppercase; letter-spacing: 0.04em;
+}
+.score-label { margin: 0 0 4px; font-size: 1.1rem; font-weight: 700; color: #0f172a; }
+.score-meta  { margin: 0; font-size: 0.82rem; color: #64748b; }
+.score-provider-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 9px;
+    background: #eef2ff; color: #4f46e5; border-radius: 6px;
+    font-size: 0.72rem; font-weight: 600;
+}
+.checks-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 9px;
+    background: #f0fdf4; color: #15803d; border-radius: 6px;
+    font-size: 0.72rem; font-weight: 600; margin-left: 6px;
+}
+
+/* Category breakdown */
+.breakdown-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 10px;
+    margin-bottom: 22px;
+}
+.breakdown-card {
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 12px 10px;
+    background: #f8fafc;
+    text-align: center;
+}
+.breakdown-card .dim-label {
+    font-size: 0.74rem; color: #64748b; font-weight: 600; margin-bottom: 6px;
+    text-transform: uppercase; letter-spacing: 0.03em;
+}
+.breakdown-card .dim-score {
+    font-size: 1.35rem; font-weight: 800;
+}
+.breakdown-card .dim-checks {
+    font-size: 0.68rem; color: #94a3b8; margin-top: 4px;
+}
+
+/* Score bar */
+.dim-bar {
+    width: 100%;
+    height: 4px;
+    background: #e2e8f0;
+    border-radius: 2px;
+    margin-top: 6px;
+    overflow: hidden;
+}
+.dim-bar-fill {
+    height: 4px;
+    border-radius: 2px;
+    transition: width 0.4s;
+}
+
+/* Keywords */
+.keywords-section { margin-bottom: 20px; }
+.keywords-section h3 { margin: 0 0 10px; font-size: 0.92rem; font-weight: 700; color: #0f172a; }
+.kw-tags {
+    display: flex; flex-wrap: wrap; gap: 8px;
+}
+.kw-tag {
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+.kw-tag.matched { background: #dcfce7; color: #166534; }
+.kw-tag.missing { background: #fee2e2; color: #991b1b; }
+
+/* Feedback */
+.feedback-section { margin-bottom: 20px; }
+.feedback-section h3 { margin: 0 0 10px; font-size: 0.92rem; font-weight: 700; color: #0f172a; }
+.feedback-list {
+    list-style: none; padding: 0; margin: 0;
+}
+.feedback-item {
+    padding: 10px 14px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    font-size: 0.82rem;
+    color: #334155;
+    line-height: 1.5;
+}
+.feedback-item + .feedback-item { margin-top: 8px; }
+.feedback-item .fb-section {
+    font-weight: 700; color: #4f46e5; font-size: 0.72rem;
+    text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px;
+}
+.feedback-item.strength   { border-left: 3px solid #10b981; }
+.feedback-item.improvement{ border-left: 3px solid #f59e0b; }
+
+/* Failed checks */
+.check-item {
+    padding: 12px 14px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    font-size: 0.83rem;
+    color: #334155;
+    line-height: 1.5;
+    background: #fafafa;
+}
+.check-item + .check-item { margin-top: 8px; }
+.check-item.severity-error   { border-left: 3px solid #ef4444; }
+.check-item.severity-warning { border-left: 3px solid #f59e0b; }
+.check-item.severity-info    { border-left: 3px solid #6366f1; }
+.check-evidence { font-weight: 500; color: #1e293b; margin-bottom: 4px; }
+.check-fix {
+    font-size: 0.78rem; color: #4f46e5;
+    background: #eef2ff; padding: 4px 8px; border-radius: 6px;
+    margin-top: 5px; display: inline-block;
+}
+.check-severity {
+    display: inline-block;
+    font-size: 0.65rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.05em; border-radius: 4px; padding: 1px 5px; margin-bottom: 5px;
+}
+.severity-error   .check-severity { background: #fee2e2; color: #991b1b; }
+.severity-warning .check-severity { background: #fef3c7; color: #92400e; }
+.severity-info    .check-severity { background: #eef2ff; color: #4338ca; }
+
+/* Priority fixes box */
+.fixes-box {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 22px;
+}
+.fixes-box h3 { margin: 0 0 10px; font-size: 0.92rem; font-weight: 700; color: #92400e; }
+.fixes-list { list-style: none; padding: 0; margin: 0; }
+.fixes-list li {
+    padding: 7px 0 7px 22px;
+    position: relative;
+    font-size: 0.83rem;
+    color: #78350f;
+    line-height: 1.5;
+    border-bottom: 1px solid #fde68a;
+}
+.fixes-list li:last-child { border-bottom: none; }
+.fixes-list li::before {
+    content: counter(fix-item);
+    counter-increment: fix-item;
+    position: absolute;
+    left: 0;
+    top: 8px;
+    width: 18px; height: 18px;
+    background: #f59e0b; color: #fff;
+    border-radius: 50%;
+    font-size: 0.68rem; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    line-height: 18px; text-align: center;
+}
+.fixes-list { counter-reset: fix-item; }
+
+/* Error / pending states */
+.score-pending {
+    border: 1px dashed #cbd5e1; border-radius: 14px;
+    padding: 20px; background: #f8fafc;
+}
+.score-pending h3 { margin: 0 0 6px; font-size: 1rem; color: #0f172a; }
+.score-pending p  { margin: 0; font-size: 0.85rem; color: #64748b; line-height: 1.6; }
+.score-pending .warn { color: #b45309; }
+
+/* Back link */
+.back-link {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 0.85rem; font-weight: 600; color: #6366f1;
+    text-decoration: none;
+}
+.back-link:hover { text-decoration: underline; }
+</style>
+
+<div class="ats-page">
+
+    {% if messages %}
+        {% for message in messages %}
+        <div class="flash {{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <!-- Header -->
+    <div class="ats-hero">
+        <div class="ats-hero-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+        </div>
+        <div class="ats-hero-text">
+            <h1>ATS Score Checker</h1>
+            <p>Check how well <strong>{{ resume.original_filename }}</strong> passes ATS filters — powered by VeriWorkly (local, offline)</p>
+        </div>
+    </div>
+
+    <a href="{% url 'resumes:resume_list' %}" class="back-link">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        Back to resumes
+    </a>
+
+    <!-- Score Form -->
+    <div class="score-form-card">
+        <h2>Run ATS Score</h2>
+        <p class="subtitle">
+            The VeriWorkly ATS Engine analyses your resume for formatting, keywords, and parseability.
+            Optionally paste a job description below for a <strong>targeted keyword match score</strong>.
+        </p>
+
+        {% if scoring_configured %}
+        <form method="post" action="{% url 'resumes:resume_score' resume.pk %}">
+            {% csrf_token %}
+            <label class="jd-label" for="id_jd">
+                Job Description <span class="jd-optional">(optional — leave blank for a general readiness score)</span>
+            </label>
+            <textarea id="id_jd" name="job_description" class="jd-textarea"
+                      placeholder="Paste the full job description here for a targeted ATS match…">{% if score and score.job_description %}{{ score.job_description }}{% endif %}</textarea>
+            <button type="submit" class="score-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                {% if score and score.is_available %}Re-score Resume{% else %}Check ATS Score{% endif %}
+            </button>
+        </form>
+        {% else %}
+        <div class="not-configured">
+            <strong>ATS scoring is not set up.</strong><br>
+            Run <code>npm install @veriworkly/ats-engine</code> in the project root directory to enable local, offline ATS scoring.
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Score Results (if available) -->
+    {% if score and score.is_available %}
+    <div class="score-result">
+
+        <!-- Score header with dual rings -->
+        <div class="score-result-header">
+            <div class="score-rings">
+                <!-- Readiness score ring -->
+                <div class="score-ring-large" style="border-color: {{ score.ring_color }};">{{ score.score }}</div>
+
+                <!-- Job match ring (only when a JD was provided) -->
+                {% if score.raw.job_match_score is not None %}
+                <div class="score-ring-small" style="border-color:
+                    {% if score.raw.job_match_score >= 80 %}#10b981
+                    {% elif score.raw.job_match_score >= 60 %}#4f46e5
+                    {% elif score.raw.job_match_score >= 40 %}#f59e0b
+                    {% else %}#ef4444{% endif %};">
+                    {{ score.raw.job_match_score }}
+                    <span class="ring-label">Match</span>
+                </div>
+                {% endif %}
+            </div>
+
+            <div>
+                <p class="score-label">{{ score.label }} · Readiness Score</p>
+                <p class="score-meta">
+                    <span class="score-provider-badge">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                        VeriWorkly ATS Engine (local)
+                    </span>
+                    {% if score.raw.checks_passed and score.raw.checks_total %}
+                    <span class="checks-badge">✓ {{ score.raw.checks_passed }}/{{ score.raw.checks_total }} checks passed</span>
+                    {% endif %}
+                    {% if score.scored_at %} · Scored on {{ score.scored_at|date:"j M Y, H:i" }}{% endif %}
+                </p>
+            </div>
+        </div>
+
+        <!-- Category breakdown -->
+        {% if score.sections %}
+        <div class="breakdown-grid">
+            {% for section in score.sections %}
+            {% with s=section.score %}
+            <div class="breakdown-card">
+                <div class="dim-label">{{ section.label }}</div>
+                <div class="dim-score" style="color:
+                    {% if s >= 85 %}#10b981
+                    {% elif s >= 70 %}#4f46e5
+                    {% elif s >= 50 %}#f59e0b
+                    {% else %}#ef4444{% endif %};">
+                    {% if s is not None %}{{ s }}{% else %}—{% endif %}
+                </div>
+                <div class="dim-bar">
+                    <div class="dim-bar-fill" style="width:{{ s|default:0 }}%; background:
+                        {% if s >= 85 %}#10b981
+                        {% elif s >= 70 %}#4f46e5
+                        {% elif s >= 50 %}#f59e0b
+                        {% else %}#ef4444{% endif %};"></div>
+                </div>
+                {% if section.passed is not None and section.total is not None %}
+                <div class="dim-checks">{{ section.passed }}/{{ section.total }} checks</div>
+                {% endif %}
+            </div>
+            {% endwith %}
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Prioritized fixes (most impactful first) -->
+        {% if score.raw.prioritized_fixes %}
+        <div class="fixes-box">
+            <h3>⚡ Top Improvements (Priority Order)</h3>
+            <ul class="fixes-list">
+                {% for fix in score.raw.prioritized_fixes %}
+                <li>{{ fix }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        <!-- Keywords matched / missing -->
+        {% if score.raw.matched_keywords or score.raw.missing_keywords %}
+        <div class="keywords-section">
+            <h3>🔑 Keywords{% if score.job_description %} (vs. your job description){% endif %}</h3>
+            <div class="kw-tags">
+                {% for kw in score.raw.matched_keywords %}
+                <span class="kw-tag matched">✓ {{ kw }}</span>
+                {% endfor %}
+                {% for kw in score.raw.missing_keywords %}
+                <span class="kw-tag missing">✗ {{ kw }}</span>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Strengths -->
+        {% if score.strengths %}
+        <div class="feedback-section">
+            <h3>✅ Strengths</h3>
+            <ul class="feedback-list">
+                {% for item in score.strengths %}
+                <li class="feedback-item strength">{{ item }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        <!-- Failed checks (detailed) -->
+        {% if score.improvements %}
+        <div class="feedback-section">
+            <h3>⚠️ Issues Found</h3>
+            <ul class="feedback-list">
+                {% for item in score.improvements %}
+                <li class="check-item severity-{{ item.section|lower }}">
+                    <span class="check-severity">{{ item.section }}</span>
+                    <div class="check-evidence">{{ item.message }}</div>
+                    {% if item.tips %}
+                    {% for tip in item.tips %}
+                    <div class="check-fix">💡 {{ tip }}</div>
+                    {% endfor %}
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+    </div>
+
+    {% elif score and score.status == 'pending' %}
+    <div class="score-pending">
+        <h3>Scoring in progress…</h3>
+        <p>Your resume is being analysed. Refresh this page in a moment.</p>
+    </div>
+
+    {% elif score and score.status == 'failed' %}
+    <div class="score-pending">
+        <h3>Scoring failed</h3>
+        {% if score.error %}<p class="warn">{{ score.error }}</p>{% endif %}
+        <p>Try again using the form above.</p>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

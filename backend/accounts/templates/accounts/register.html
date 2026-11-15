@@ -1,23 +1,469 @@
-{% extends "base.html" %}
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Create Account | AutoApply AI</title>
+    <meta name="description" content="Create your free AutoApply AI account and start your AI-powered job search.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            background: #050816;
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
 
-{% block title %}Create account | AI Job Application Assistant{% endblock %}
+        /* ── Left Panel – Branding ── */
+        .auth-left {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 48px;
+            position: relative;
+            overflow: hidden;
+        }
+        .auth-left::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(ellipse 80% 60% at 30% 20%, rgba(99, 102, 241, 0.3), transparent),
+                radial-gradient(ellipse 60% 50% at 70% 80%, rgba(168, 85, 247, 0.2), transparent);
+        }
+        .auth-left-grid {
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(99, 102, 241, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(99, 102, 241, 0.04) 1px, transparent 1px);
+            background-size: 50px 50px;
+        }
+        .auth-left-content {
+            position: relative;
+            z-index: 1;
+            max-width: 440px;
+            text-align: center;
+        }
+        .auth-brand {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            margin-bottom: 48px;
+            text-decoration: none;
+        }
+        .auth-brand-icon {
+            width: 52px;
+            height: 52px;
+            background: linear-gradient(135deg, #6366f1, #a855f7);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            box-shadow: 0 8px 30px rgba(99, 102, 241, 0.35);
+        }
+        .auth-brand-name {
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #f1f5f9, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .auth-left-content h2 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            line-height: 1.2;
+            margin-bottom: 20px;
+            color: #f1f5f9;
+        }
+        .auth-left-content h2 span {
+            background: linear-gradient(135deg, #818cf8, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .auth-left-content p {
+            font-size: 1.05rem;
+            color: #94a3b8;
+            line-height: 1.7;
+            margin-bottom: 40px;
+        }
 
-{% block content %}
-    <section class="auth-layout">
-        <div class="auth-intro">
-            <p class="eyebrow">Get started</p>
-            <h1>Your next move starts here.</h1>
-            <p class="description">Create an account to set up your private job-search workspace.</p>
+        /* Feature checklist */
+        .feature-list {
+            list-style: none;
+            padding: 0;
+            text-align: left;
+        }
+        .feature-list li {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 0;
+            font-size: 0.95rem;
+            color: #94a3b8;
+        }
+        .feature-check {
+            width: 28px;
+            height: 28px;
+            background: rgba(34, 197, 94, 0.12);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            flex-shrink: 0;
+        }
+
+        /* Floating orbs */
+        .left-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(60px);
+            animation: float-orb 15s infinite ease-in-out;
+            z-index: 0;
+        }
+        .left-orb-1 { width: 200px; height: 200px; background: rgba(99, 102, 241, 0.3); top: 10%; left: 10%; animation-delay: 0s; }
+        .left-orb-2 { width: 150px; height: 150px; background: rgba(168, 85, 247, 0.25); bottom: 15%; right: 20%; animation-delay: -5s; }
+        @keyframes float-orb {
+            0%, 100% { transform: translate(0, 0); }
+            50% { transform: translate(30px, -25px); }
+        }
+
+        /* ── Right Panel – Form ── */
+        .auth-right {
+            width: 560px;
+            min-width: 440px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 40px 56px;
+            background: #0f172a;
+            border-left: 1px solid rgba(99, 102, 241, 0.1);
+            position: relative;
+            overflow-y: auto;
+        }
+        .auth-right::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #22c55e, #10b981, #06b6d4);
+        }
+
+        .form-header {
+            margin-bottom: 32px;
+        }
+        .form-header h1 {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: #f1f5f9;
+            margin-bottom: 8px;
+        }
+        .form-header p {
+            color: #64748b;
+            font-size: 0.95rem;
+        }
+
+        /* Form Styles */
+        .auth-form { display: flex; flex-direction: column; gap: 18px; }
+
+        .form-row-2col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+        .input-group label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #94a3b8;
+        }
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .input-icon {
+            position: absolute;
+            left: 14px;
+            font-size: 1rem;
+            color: #475569;
+            pointer-events: none;
+            z-index: 2;
+        }
+        .input-wrapper input {
+            width: 100%;
+            padding: 13px 14px 13px 44px;
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(99, 102, 241, 0.15);
+            border-radius: 12px;
+            color: #f1f5f9;
+            font-size: 0.95rem;
+            font-family: inherit;
+            transition: all 0.25s;
+            outline: none;
+        }
+        .input-wrapper input:focus {
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+            background: rgba(30, 41, 59, 1);
+        }
+        .input-wrapper input::placeholder { color: #475569; }
+
+        .toggle-password {
+            position: absolute;
+            right: 14px;
+            background: none;
+            border: none;
+            color: #475569;
+            cursor: pointer;
+            font-size: 1rem;
+            padding: 4px;
+            transition: color 0.2s;
+            z-index: 2;
+        }
+        .toggle-password:hover { color: #818cf8; }
+
+        .btn-submit {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: linear-gradient(135deg, #22c55e, #10b981);
+            color: white;
+            box-shadow: 0 4px 20px rgba(34, 197, 94, 0.35);
+        }
+        .btn-submit:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 30px rgba(34, 197, 94, 0.5);
+        }
+
+        .auth-divider {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin: 4px 0;
+        }
+        .auth-divider::before,
+        .auth-divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: rgba(99, 102, 241, 0.12);
+        }
+        .auth-divider span {
+            font-size: 0.8rem;
+            color: #475569;
+            font-weight: 500;
+        }
+
+        .auth-footer {
+            text-align: center;
+            font-size: 0.9rem;
+            color: #64748b;
+        }
+        .auth-footer a {
+            color: #818cf8;
+            font-weight: 600;
+            text-decoration: none;
+        }
+        .auth-footer a:hover { color: #a78bfa; text-decoration: underline; }
+
+        /* Error Messages */
+        .form-errors {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.25);
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-size: 0.85rem;
+            color: #fca5a5;
+            line-height: 1.5;
+        }
+        .form-errors ul { list-style: none; padding: 0; margin: 0; }
+        .form-errors li { padding: 2px 0; }
+
+        .field-error {
+            color: #fca5a5;
+            font-size: 0.8rem;
+            margin-top: 4px;
+        }
+        .field-help {
+            color: #475569;
+            font-size: 0.78rem;
+            margin-top: 4px;
+            line-height: 1.4;
+        }
+        .field-help ul {
+            padding-left: 16px;
+            margin: 4px 0 0;
+        }
+
+        @media (max-width: 900px) {
+            body { flex-direction: column; overflow-y: auto; }
+            .auth-left { min-height: 35vh; padding: 32px 24px; }
+            .auth-right {
+                width: 100%;
+                min-width: unset;
+                padding: 32px 24px;
+                border-left: none;
+                border-top: 1px solid rgba(99, 102, 241, 0.1);
+            }
+            .auth-left-content h2 { font-size: 1.6rem; }
+            .form-row-2col { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Left Panel -->
+<div class="auth-left">
+    <div class="auth-left-grid"></div>
+    <div class="left-orb left-orb-1"></div>
+    <div class="left-orb left-orb-2"></div>
+    <div class="auth-left-content">
+        <a href="{% url 'home' %}" class="auth-brand">
+            <div class="auth-brand-icon">💼</div>
+            <span class="auth-brand-name">AutoApply AI</span>
+        </a>
+        <h2>Your Next Move<br><span>Starts Here</span></h2>
+        <p>Join thousands of job seekers using AI to supercharge their career search.</p>
+        <ul class="feature-list">
+            <li><span class="feature-check">✓</span> AI-powered resume analysis & ATS scoring</li>
+            <li><span class="feature-check">✓</span> Smart job matching from 15K+ daily listings</li>
+            <li><span class="feature-check">✓</span> Auto-generated cover letters for each role</li>
+            <li><span class="feature-check">✓</span> Application tracker with real-time updates</li>
+        </ul>
+    </div>
+</div>
+
+<!-- Right Panel – Register Form -->
+<div class="auth-right">
+    <div class="form-header">
+        <h1>Create Your Account</h1>
+        <p>Start your AI-powered job search journey — it's free</p>
+    </div>
+
+    <form method="post" class="auth-form" novalidate>
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+        <div class="form-errors">
+            {{ form.non_field_errors }}
         </div>
-        <div class="form-panel">
-            <h2>Create your account</h2>
-            <form method="post">
-                {% csrf_token %}
-                {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
-                {% include "partials/form_fields.html" with form=form %}
-                <button class="button button-primary button-wide" type="submit">Create account</button>
-            </form>
-            <p class="form-footer">Already registered? <a href="{% url 'login' %}">Log in</a></p>
+        {% endif %}
+
+        <div class="form-row-2col">
+            <div class="input-group">
+                <label for="id_first_name">First Name</label>
+                <div class="input-wrapper">
+                    <span class="input-icon">👤</span>
+                    <input type="text" name="first_name" id="id_first_name"
+                           placeholder="John"
+                           value="{{ form.first_name.value|default:'' }}"
+                           autocomplete="given-name" required>
+                </div>
+                {% for error in form.first_name.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+            </div>
+            <div class="input-group">
+                <label for="id_last_name">Last Name</label>
+                <div class="input-wrapper">
+                    <span class="input-icon">👤</span>
+                    <input type="text" name="last_name" id="id_last_name"
+                           placeholder="Doe"
+                           value="{{ form.last_name.value|default:'' }}"
+                           autocomplete="family-name" required>
+                </div>
+                {% for error in form.last_name.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+            </div>
         </div>
-    </section>
-{% endblock %}
+
+        <div class="input-group">
+            <label for="id_email">Email Address</label>
+            <div class="input-wrapper">
+                <span class="input-icon">✉️</span>
+                <input type="email" name="email" id="id_email"
+                       placeholder="you@example.com"
+                       value="{{ form.email.value|default:'' }}"
+                       autocomplete="email" required>
+            </div>
+            {% for error in form.email.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+        </div>
+
+        <div class="input-group">
+            <label for="id_password1">Password</label>
+            <div class="input-wrapper">
+                <span class="input-icon">🔒</span>
+                <input type="password" name="password1" id="id_password1"
+                       placeholder="Create a strong password"
+                       autocomplete="new-password" required>
+                <button type="button" class="toggle-password" onclick="togglePwd('id_password1', 'eye1')" aria-label="Toggle password visibility">
+                    <span id="eye1">👁️</span>
+                </button>
+            </div>
+            {% if form.password1.help_text %}<div class="field-help">{{ form.password1.help_text|safe }}</div>{% endif %}
+            {% for error in form.password1.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+        </div>
+
+        <div class="input-group">
+            <label for="id_password2">Confirm Password</label>
+            <div class="input-wrapper">
+                <span class="input-icon">🔒</span>
+                <input type="password" name="password2" id="id_password2"
+                       placeholder="Confirm your password"
+                       autocomplete="new-password" required>
+                <button type="button" class="toggle-password" onclick="togglePwd('id_password2', 'eye2')" aria-label="Toggle password visibility">
+                    <span id="eye2">👁️</span>
+                </button>
+            </div>
+            {% for error in form.password2.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+        </div>
+
+        <button type="submit" class="btn-submit">
+            🚀 Create Account
+        </button>
+    </form>
+
+    <div class="auth-divider"><span>Already have an account?</span></div>
+
+    <p class="auth-footer">
+        <a href="{% url 'login' %}">Sign in instead →</a>
+    </p>
+</div>
+
+<script>
+function togglePwd(inputId, iconId) {
+    const inp = document.getElementById(inputId);
+    const icon = document.getElementById(iconId);
+    if (inp.type === 'password') {
+        inp.type = 'text';
+        icon.textContent = '🙈';
+    } else {
+        inp.type = 'password';
+        icon.textContent = '👁️';
+    }
+}
+</script>
+
+</body>
+</html>

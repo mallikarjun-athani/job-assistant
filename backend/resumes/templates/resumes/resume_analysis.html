@@ -12,11 +12,6 @@
         </div>
         <div class="resume-actions">
             <a class="button button-secondary" href="{% url 'resumes:resume_list' %}">Back to resumes</a>
-            <form method="post" action="{% url 'resumes:resume_analyze' resume.pk %}" data-analysis-form>
-                {% csrf_token %}
-                <button class="button button-primary" type="submit">Re-analyze Resume</button>
-                <span class="analysis-loading" role="status" aria-live="polite" hidden>Analyzing your resume... Extracting skills, education, experience and projects...</span>
-            </form>
         </div>
     </section>
 

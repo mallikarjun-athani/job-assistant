@@ -24,93 +24,666 @@
             
             <nav style="display: flex; flex-direction: column; gap: 4px;">
                 {% if user.is_authenticated %}
-                    <a href="{% url 'dashboard' %}" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 6px; color: #4f46e5; background: #eef2ff; font-weight: 600; font-size: 0.9rem; text-decoration: none; position: relative;">
-                        <span style="position: absolute; left: 0; top: 10%; height: 80%; width: 4px; background: #4f46e5; border-radius: 0 4px 4px 0;"></span>
-                        <span style="font-size: 1.1rem;">🏠</span> Dashboard
+                    <a href="{% url 'dashboard' %}" class="nav-item {% if active_section == 'accounts' and active_url_name == 'dashboard' %}active{% endif %}">
+                        <span class="nav-icon">🏠</span> Dashboard
                     </a>
-                    <a href="{% url 'jobs:job_list' %}" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 6px; color: #64748b; font-weight: 500; font-size: 0.9rem; text-decoration: none;">
-                        <span style="font-size: 1.1rem;">🔍</span> Find Jobs
+                    <a href="{% url 'jobs:job_list' %}" class="nav-item {% if active_section == 'jobs' %}active{% endif %}">
+                        <span class="nav-icon">🔍</span> Find Jobs
                     </a>
-                    <a href="{% url 'resumes:resume_list' %}" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 6px; color: #64748b; font-weight: 500; font-size: 0.9rem; text-decoration: none;">
-                        <span style="font-size: 1.1rem;">📄</span> My Resume
+                    <a href="{% url 'resumes:resume_list' %}" class="nav-item {% if active_section == 'resumes' and 'cover_letter' not in active_url_name %}active{% endif %}">
+                        <span class="nav-icon">📄</span> My Resume
                     </a>
-                    <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 6px; color: #64748b; font-weight: 500; font-size: 0.9rem; text-decoration: none;">
-                        <span style="font-size: 1.1rem;">✉️</span> Cover Letters
+                    <a href="{% url 'resumes:cover_letter_list' %}" class="nav-item {% if 'cover_letter' in active_url_name %}active{% endif %}">
+                        <span class="nav-icon">✉️</span> Cover Letters
                     </a>
-                    <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 6px; color: #64748b; font-weight: 500; font-size: 0.9rem; text-decoration: none;">
-                        <span style="font-size: 1.1rem;">🚀</span> Applications
+                    <a href="{% url 'applications:application_list' %}" class="nav-item {% if active_section == 'applications' %}active{% endif %}">
+                        <span class="nav-icon">🚀</span> Applications
+                        {% if open_applications %}
+                            <span class="nav-count">{{ open_applications }}</span>
+                        {% endif %}
                     </a>
-                    <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 6px; color: #64748b; font-weight: 500; font-size: 0.9rem; text-decoration: none;">
-                        <span style="font-size: 1.1rem;">🔔</span> Job Alerts
+                    <a href="{% url 'notifications:alert_list' %}" class="nav-item {% if active_section == 'notifications' or 'alert' in request.path or 'notification' in request.path %}active{% endif %}">
+                        <span class="nav-icon">🔔</span> Job Alerts
+                        {% if unread_notification_count %}
+                            <span class="nav-count">{{ unread_notification_count }}</span>
+                        {% endif %}
                     </a>
-                    <a href="#" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 6px; color: #64748b; font-weight: 500; font-size: 0.9rem; text-decoration: none;">
-                        <span style="font-size: 1.1rem;">🔖</span> Saved Jobs
-                    </a>
-                    <a href="{% url 'profile' %}" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 6px; color: #64748b; font-weight: 500; font-size: 0.9rem; text-decoration: none;">
-                        <span style="font-size: 1.1rem;">📊</span> Skills & Profile
-                    </a>
-                    
-                    <div style="margin-top: auto; background: #fdf4ff; border-radius: 12px; padding: 16px; margin-top: 32px;">
-                        <div style="color: #d946ef; font-size: 1.5rem; margin-bottom: 8px;">👑</div>
-                        <h3 style="margin: 0 0 12px; font-size: 0.95rem; font-weight: 700; color: #0f172a;">Upgrade to Pro</h3>
-                        <ul style="list-style: none; padding: 0; margin: 0 0 16px; font-size: 0.75rem; color: #475569; line-height: 1.6;">
-                            <li>✓ Unlimited applications</li>
-                            <li>✓ AI interview practice</li>
-                            <li>✓ Advanced ATS analysis</li>
-                            <li>✓ Priority job alerts</li>
-                        </ul>
-                        <button style="width: 100%; background: #a855f7; color: white; border: none; padding: 8px; border-radius: 6px; font-weight: 600; cursor: pointer; font-family: inherit;">Upgrade Now</button>
-                    </div>
-                {% else %}
-                    <a href="{% url 'home' %}" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 6px; color: #64748b; font-weight: 500; font-size: 0.9rem; text-decoration: none;">
-                        <span style="font-size: 1.1rem;">🏠</span> Home
-                    </a>
-                    <a href="{% url 'login' %}" style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 6px; color: #64748b; font-weight: 500; font-size: 0.9rem; text-decoration: none;">
-                        <span style="font-size: 1.1rem;">🔑</span> Login
-                    </a>
-                {% endif %}
-            </nav>
+                 {% else %}
+                     <a href="{% url 'home' %}" class="nav-item">
+                         <span class="nav-icon">🏠</span> Home
+                     </a>
+                     <a href="{% url 'login' %}" class="nav-item">
+                         <span class="nav-icon">🔑</span> Login
+                     </a>
+                 {% endif %}
+             </nav>
+
+             <style>
+                 .nav-item {
+                     display: flex;
+                     align-items: center;
+                     gap: 12px;
+                     padding: 10px 12px;
+                     border-radius: 6px;
+                     color: #64748b;
+                     font-weight: 500;
+                     font-size: 0.9rem;
+                     text-decoration: none;
+                     position: relative;
+                     transition: background 0.15s, color 0.15s;
+                 }
+                 .nav-item:hover { background: #f1f5f9; color: #0f172a; }
+                 .nav-item.active {
+                     color: #4f46e5;
+                     background: #eef2ff;
+                     font-weight: 600;
+                 }
+                 .nav-item.active::before {
+                     content: "";
+                     position: absolute;
+                     left: 0;
+                     top: 10%;
+                     height: 80%;
+                     width: 4px;
+                     background: #4f46e5;
+                     border-radius: 0 4px 4px 0;
+                 }
+                 .nav-icon { font-size: 1.1rem; }
+                 .nav-count {
+                     margin-left: auto;
+                     background: #4f46e5;
+                     color: white;
+                     border-radius: 20px;
+                     padding: 0 8px;
+                     font-size: 0.72rem;
+                     font-weight: 700;
+                 }
+             </style>
         </aside>
 
         <!-- Main Content -->
         <div style="flex: 1; margin-left: 250px; display: flex; flex-direction: column; width: calc(100% - 250px);">
             <!-- Top Navbar -->
             <header style="height: 64px; background: white; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; position: sticky; top: 0; z-index: 10;">
-                <div style="display: flex; align-items: center; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 12px; width: 400px;">
+                <form action="{% url 'jobs:search' %}" method="get" style="display: flex; align-items: center; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 12px; width: 400px;" role="search">
                     <span style="color: #94a3b8; font-size: 0.9rem;">🔍</span>
-                    <input type="text" placeholder="Search jobs, companies or skills..." style="border: none; background: transparent; width: 100%; margin-left: 8px; font-size: 0.85rem; outline: none; font-family: inherit;">
-                </div>
+                    <input
+                        type="text"
+                        name="keyword"
+                        value="{{ filters.keyword|default:'' }}"
+                        placeholder="Search jobs, companies or skills..."
+                        aria-label="Search jobs, companies or skills"
+                        autocomplete="off"
+                        style="border: none; background: transparent; width: 100%; margin-left: 8px; font-size: 0.85rem; outline: none; font-family: inherit;"
+                    >
+                    <button type="submit" aria-label="Search" style="border: none; background: transparent; color: #64748b; cursor: pointer; font-size: 1rem; padding: 4px;">
+                        →
+                    </button>
+                </form>
                 
                 <div style="display: flex; align-items: center; gap: 20px;">
                     {% if user.is_authenticated %}
-                        <div style="color: #64748b; font-size: 1.1rem; position: relative; cursor: pointer;">
-                            🔔<span style="position: absolute; top: 0; right: 0; width: 8px; height: 8px; background: #ef4444; border-radius: 50%; border: 2px solid white;"></span>
-                        </div>
-                        <div style="display: flex; align-items: center; gap: 10px;">
-                            <img src="https://ui-avatars.com/api/?name={{ user.first_name|default:user.email }}&background=eef2ff&color=4f46e5" style="width: 32px; height: 32px; border-radius: 50%;">
-                            <div style="display: flex; flex-direction: column;">
-                                <span style="font-weight: 600; font-size: 0.85rem; color: #0f172a;">{{ user.first_name|default:user.email }}</span>
-                                <span style="font-size: 0.7rem; color: #64748b;">Job Seeker</span>
+                        <!-- Notification Bell Dropdown -->
+                        <div class="notif-dropdown-wrapper" id="notifDropdownWrapper">
+                            <button class="notif-trigger" id="notifTrigger" onclick="toggleNotifDropdown(event)" aria-haspopup="true" aria-expanded="false" title="Notifications">
+                                <span style="font-size: 1.25rem;">🔔</span>
+                                <span class="notif-badge" id="notifBadge" {% if not unread_notification_count %}style="display:none;"{% endif %}>
+                                    {{ unread_notification_count|default:0 }}
+                                </span>
+                            </button>
+
+                            <div class="notif-dropdown" id="notifDropdown" role="menu">
+                                <div class="notif-dd-header">
+                                    <div style="font-weight: 700; font-size: 0.92rem; color: #0f172a; display: flex; align-items: center; gap: 6px;">
+                                        <span>🔔 Notifications</span>
+                                    </div>
+                                    <button type="button" class="notif-dd-btn" onclick="markAllNotifsRead(event)">Mark all read</button>
+                                </div>
+                                <div class="notif-dd-list" id="notifItemsList">
+                                    <div style="padding: 24px; text-align: center; color: #94a3b8; font-size: 0.85rem;">
+                                        Loading notifications...
+                                    </div>
+                                </div>
+                                <div class="notif-dd-footer">
+                                    <a href="{% url 'notifications:notification_list' %}" style="font-weight: 600; color: #4f46e5; text-decoration: none;">View All Notifications</a>
+                                    <a href="{% url 'notifications:alert_list' %}" style="color: #64748b; text-decoration: none;">⚙️ Job Alerts</a>
+                                </div>
                             </div>
-                            <form method="post" action="{% url 'logout' %}" style="margin-left: 8px;">
-                                {% csrf_token %}
-                                <button type="submit" style="background: none; border: none; cursor: pointer; color: #94a3b8;">🚪</button>
-                            </form>
+                        </div>
+
+                        <!-- Profile Dropdown -->
+                        <div class="profile-dropdown-wrapper" id="profileDropdownWrapper">
+                            <button class="profile-trigger" id="profileTrigger" onclick="toggleProfileDropdown(event)" aria-haspopup="true" aria-expanded="false">
+                                {% if user.profile.profile_picture %}
+                                    <img src="{{ user.profile.profile_picture.url }}" alt="{{ user.first_name|default:user.email }}" class="profile-avatar">
+                                {% else %}
+                                    <img src="https://ui-avatars.com/api/?name={{ user.first_name|default:user.email }}&background=eef2ff&color=4f46e5&bold=true&size=64" alt="{{ user.first_name|default:user.email }}" class="profile-avatar">
+                                {% endif %}
+                                <div class="profile-info">
+                                    <span class="profile-name">{{ user.first_name|default:user.email }}</span>
+                                    <span class="profile-role">Job Seeker</span>
+                                </div>
+                                <svg class="chevron-icon" id="profileChevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                            </button>
+
+                            <div class="profile-dropdown" id="profileDropdown" role="menu">
+                                <div class="dropdown-header">
+                                    {% if user.profile.profile_picture %}
+                                        <img src="{{ user.profile.profile_picture.url }}" alt="{{ user.first_name|default:user.email }}" class="dropdown-avatar">
+                                    {% else %}
+                                        <img src="https://ui-avatars.com/api/?name={{ user.first_name|default:user.email }}&background=eef2ff&color=4f46e5&bold=true&size=128" alt="{{ user.first_name|default:user.email }}" class="dropdown-avatar">
+                                    {% endif %}
+                                    <div>
+                                        <div class="dropdown-name">{{ user.get_full_name|default:user.email }}</div>
+                                        <div class="dropdown-email">{{ user.email }}</div>
+                                    </div>
+                                </div>
+                                <div class="dropdown-divider"></div>
+                                <a href="{% url 'profile' %}" class="dropdown-item" role="menuitem">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                                    My Profile
+                                </a>
+                                <a href="{% url 'change_password' %}" class="dropdown-item" role="menuitem">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                                    Change Password
+                                </a>
+                                <div class="dropdown-divider"></div>
+                                <form method="post" action="{% url 'logout' %}" style="margin:0;">
+                                    {% csrf_token %}
+                                    <button type="submit" class="dropdown-item dropdown-logout" role="menuitem">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                                        Sign Out
+                                    </button>
+                                </form>
+                            </div>
                         </div>
                     {% endif %}
                 </div>
+
+                <style>
+                    /* ── Profile Dropdown ── */
+                    .profile-dropdown-wrapper {
+                        position: relative;
+                    }
+                    .profile-trigger {
+                        display: flex;
+                        align-items: center;
+                        gap: 10px;
+                        background: none;
+                        border: none;
+                        cursor: pointer;
+                        padding: 4px 8px;
+                        border-radius: 8px;
+                        transition: background 0.18s;
+                        font-family: inherit;
+                    }
+                    .profile-trigger:hover {
+                        background: #f1f5f9;
+                    }
+                    .profile-avatar {
+                        width: 36px;
+                        height: 36px;
+                        border-radius: 50%;
+                        object-fit: cover;
+                        border: 2px solid #e2e8f0;
+                        flex-shrink: 0;
+                    }
+                    .profile-info {
+                        display: flex;
+                        flex-direction: column;
+                        text-align: left;
+                    }
+                    .profile-name {
+                        font-weight: 600;
+                        font-size: 0.85rem;
+                        color: #0f172a;
+                        line-height: 1.2;
+                    }
+                    .profile-role {
+                        font-size: 0.7rem;
+                        color: #64748b;
+                    }
+                    .chevron-icon {
+                        color: #94a3b8;
+                        transition: transform 0.2s ease;
+                        flex-shrink: 0;
+                    }
+                    .chevron-icon.open {
+                        transform: rotate(180deg);
+                    }
+
+                    /* Dropdown panel */
+                    .profile-dropdown {
+                        position: absolute;
+                        top: calc(100% + 10px);
+                        right: 0;
+                        width: 240px;
+                        background: white;
+                        border: 1px solid #e2e8f0;
+                        border-radius: 12px;
+                        box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+                        padding: 8px 0;
+                        z-index: 100;
+                        opacity: 0;
+                        transform: translateY(-8px) scale(0.97);
+                        pointer-events: none;
+                        transition: opacity 0.18s ease, transform 0.18s ease;
+                        transform-origin: top right;
+                    }
+                    .profile-dropdown.open {
+                        opacity: 1;
+                        transform: translateY(0) scale(1);
+                        pointer-events: all;
+                    }
+
+                    .dropdown-header {
+                        display: flex;
+                        align-items: center;
+                        gap: 12px;
+                        padding: 12px 16px;
+                    }
+                    .dropdown-avatar {
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 50%;
+                        object-fit: cover;
+                        border: 2px solid #e2e8f0;
+                        flex-shrink: 0;
+                    }
+                    .dropdown-name {
+                        font-weight: 600;
+                        font-size: 0.85rem;
+                        color: #0f172a;
+                        white-space: nowrap;
+                        overflow: hidden;
+                        text-overflow: ellipsis;
+                        max-width: 148px;
+                    }
+                    .dropdown-email {
+                        font-size: 0.72rem;
+                        color: #64748b;
+                        white-space: nowrap;
+                        overflow: hidden;
+                        text-overflow: ellipsis;
+                        max-width: 148px;
+                    }
+                    .dropdown-divider {
+                        height: 1px;
+                        background: #f1f5f9;
+                        margin: 4px 0;
+                    }
+                    .dropdown-item {
+                        display: flex;
+                        align-items: center;
+                        gap: 10px;
+                        padding: 10px 16px;
+                        font-size: 0.85rem;
+                        color: #374151;
+                        text-decoration: none;
+                        cursor: pointer;
+                        transition: background 0.15s;
+                        border: none;
+                        background: none;
+                        width: 100%;
+                        text-align: left;
+                        font-family: inherit;
+                    }
+                    .dropdown-item:hover {
+                        background: #f8fafc;
+                        color: #4f46e5;
+                    }
+                    .dropdown-item svg {
+                        flex-shrink: 0;
+                        opacity: 0.6;
+                    }
+                    .dropdown-item:hover svg {
+                        opacity: 1;
+                    }
+                    .dropdown-logout {
+                        color: #ef4444;
+                    }
+                    .dropdown-logout:hover {
+                        background: #fef2f2;
+                        color: #ef4444;
+                    }
+                    /* ── Notification Dropdown ── */
+                    .notif-dropdown-wrapper {
+                        position: relative;
+                    }
+                    .notif-trigger {
+                        position: relative;
+                        background: none;
+                        border: none;
+                        cursor: pointer;
+                        padding: 6px 8px;
+                        border-radius: 8px;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        transition: background 0.18s;
+                        color: #64748b;
+                    }
+                    .notif-trigger:hover {
+                        background: #f1f5f9;
+                        color: #0f172a;
+                    }
+                    .notif-badge {
+                        position: absolute;
+                        top: 2px;
+                        right: 2px;
+                        background: #ef4444;
+                        color: white;
+                        font-size: 0.65rem;
+                        font-weight: 700;
+                        min-width: 16px;
+                        height: 16px;
+                        padding: 0 4px;
+                        border-radius: 10px;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        border: 2px solid white;
+                        line-height: 1;
+                    }
+                    .notif-dropdown {
+                        display: none;
+                        position: absolute;
+                        right: 0;
+                        top: calc(100% + 8px);
+                        width: 360px;
+                        background: white;
+                        border: 1px solid #e2e8f0;
+                        border-radius: 12px;
+                        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+                        z-index: 1000;
+                        overflow: hidden;
+                        animation: notifFadeIn 0.15s ease-out;
+                    }
+                    .notif-dropdown.open {
+                        display: block;
+                    }
+                    @keyframes notifFadeIn {
+                        from { opacity: 0; transform: translateY(-6px); }
+                        to   { opacity: 1; transform: translateY(0); }
+                    }
+                    .notif-dd-header {
+                        display: flex;
+                        align-items: center;
+                        justify-content: space-between;
+                        padding: 12px 16px;
+                        border-bottom: 1px solid #f1f5f9;
+                        background: #f8fafc;
+                    }
+                    .notif-dd-btn {
+                        background: none;
+                        border: none;
+                        font-size: 0.75rem;
+                        font-weight: 600;
+                        color: #4f46e5;
+                        cursor: pointer;
+                        padding: 0;
+                    }
+                    .notif-dd-btn:hover {
+                        text-decoration: underline;
+                    }
+                    .notif-dd-list {
+                        max-height: 320px;
+                        overflow-y: auto;
+                    }
+                    .notif-row {
+                        display: flex;
+                        align-items: flex-start;
+                        gap: 12px;
+                        padding: 12px 16px;
+                        border-bottom: 1px solid #f8fafc;
+                        cursor: pointer;
+                        transition: background 0.12s;
+                        text-decoration: none;
+                        color: inherit;
+                    }
+                    .notif-row:hover {
+                        background: #f8fafc;
+                    }
+                    .notif-row.unread {
+                        background: #f0fdf4;
+                    }
+                    .notif-row-icon {
+                        font-size: 1.1rem;
+                        flex-shrink: 0;
+                        margin-top: 2px;
+                    }
+                    .notif-row-content {
+                        flex: 1;
+                        min-width: 0;
+                    }
+                    .notif-row-title {
+                        font-size: 0.82rem;
+                        font-weight: 600;
+                        color: #0f172a;
+                        margin-bottom: 2px;
+                        white-space: nowrap;
+                        overflow: hidden;
+                        text-overflow: ellipsis;
+                    }
+                    .notif-row-msg {
+                        font-size: 0.76rem;
+                        color: #64748b;
+                        line-height: 1.35;
+                        display: -webkit-box;
+                        -webkit-line-clamp: 2;
+                        -webkit-box-orient: vertical;
+                        overflow: hidden;
+                    }
+                    .notif-row-time {
+                        font-size: 0.7rem;
+                        color: #94a3b8;
+                        margin-top: 3px;
+                    }
+                    .notif-dd-footer {
+                        display: flex;
+                        align-items: center;
+                        justify-content: space-between;
+                        padding: 10px 16px;
+                        border-top: 1px solid #f1f5f9;
+                        background: #f8fafc;
+                        font-size: 0.78rem;
+                    }
+                </style>
+
+                <script>
+                    function toggleProfileDropdown(event) {
+                        event.stopPropagation();
+                        const notifDropdown = document.getElementById('notifDropdown');
+                        if (notifDropdown) notifDropdown.classList.remove('open');
+
+                        const dropdown = document.getElementById('profileDropdown');
+                        const chevron  = document.getElementById('profileChevron');
+                        const trigger  = document.getElementById('profileTrigger');
+                        const isOpen   = dropdown.classList.contains('open');
+                        dropdown.classList.toggle('open', !isOpen);
+                        chevron.classList.toggle('open', !isOpen);
+                        trigger.setAttribute('aria-expanded', String(!isOpen));
+                    }
+
+                    function toggleNotifDropdown(event) {
+                        event.stopPropagation();
+                        const pDropdown = document.getElementById('profileDropdown');
+                        if (pDropdown) pDropdown.classList.remove('open');
+
+                        const dropdown = document.getElementById('notifDropdown');
+                        const trigger = document.getElementById('notifTrigger');
+                        const isOpen = dropdown.classList.contains('open');
+                        dropdown.classList.toggle('open', !isOpen);
+                        trigger.setAttribute('aria-expanded', String(!isOpen));
+                        if (!isOpen) {
+                            loadNotifications();
+                        }
+                    }
+
+                    function loadNotifications() {
+                        fetch('/notifications/api/')
+                            .then(r => r.json())
+                            .then(data => {
+                                const list = document.getElementById('notifItemsList');
+                                const badge = document.getElementById('notifBadge');
+                                if (data.unread_count > 0) {
+                                    badge.textContent = data.unread_count;
+                                    badge.style.display = 'flex';
+                                } else {
+                                    badge.style.display = 'none';
+                                }
+
+                                if (!data.notifications || data.notifications.length === 0) {
+                                    list.innerHTML = '<div style="padding: 24px; text-align: center; color: #94a3b8; font-size: 0.85rem;">No notifications yet.</div>';
+                                    return;
+                                }
+
+                                list.innerHTML = data.notifications.map(n => `
+                                    <div class="notif-row ${n.is_read ? '' : 'unread'}" onclick="handleNotifClick(${n.id}, '${n.link || ''}')">
+                                        <div class="notif-row-icon">${n.icon}</div>
+                                        <div class="notif-row-content">
+                                            <div class="notif-row-title">${escapeHtml(n.title)}</div>
+                                            <div class="notif-row-msg">${escapeHtml(n.message)}</div>
+                                            <div class="notif-row-time">${n.time_ago} • ${escapeHtml(n.category)}</div>
+                                        </div>
+                                    </div>
+                                `).join('');
+                            })
+                            .catch(err => {
+                                console.error('Error loading notifications:', err);
+                            });
+                    }
+
+                    function handleNotifClick(id, link) {
+                        fetch('/notifications/api/mark-read/', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRFToken': getCookie('csrftoken') || '',
+                            },
+                            body: JSON.stringify({ id: id })
+                        }).finally(() => {
+                            if (link) {
+                                window.location.href = link;
+                            } else {
+                                loadNotifications();
+                            }
+                        });
+                    }
+
+                    function markAllNotifsRead(event) {
+                        event.stopPropagation();
+                        fetch('/notifications/api/mark-read/', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRFToken': getCookie('csrftoken') || '',
+                            },
+                            body: JSON.stringify({ id: 'all' })
+                        }).then(() => {
+                            loadNotifications();
+                        });
+                    }
+
+                    function escapeHtml(text) {
+                        const div = document.createElement('div');
+                        div.textContent = text || '';
+                        return div.innerHTML;
+                    }
+
+                    function getCookie(name) {
+                        let cookieValue = null;
+                        if (document.cookie && document.cookie !== '') {
+                            const cookies = document.cookie.split(';');
+                            for (let i = 0; i < cookies.length; i++) {
+                                const cookie = cookies[i].trim();
+                                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                                    break;
+                                }
+                            }
+                        }
+                        return cookieValue;
+                    }
+
+                    // Close when clicking outside
+                    document.addEventListener('click', function(e) {
+                        const wrapper = document.getElementById('profileDropdownWrapper');
+                        if (wrapper && !wrapper.contains(e.target)) {
+                            const pDropdown = document.getElementById('profileDropdown');
+                            if (pDropdown) pDropdown.classList.remove('open');
+                            const pChevron = document.getElementById('profileChevron');
+                            if (pChevron) pChevron.classList.remove('open');
+                            const pTrigger = document.getElementById('profileTrigger');
+                            if (pTrigger) pTrigger.setAttribute('aria-expanded', 'false');
+                        }
+
+                        const notifWrapper = document.getElementById('notifDropdownWrapper');
+                        if (notifWrapper && !notifWrapper.contains(e.target)) {
+                            const nDropdown = document.getElementById('notifDropdown');
+                            if (nDropdown) nDropdown.classList.remove('open');
+                            const nTrigger = document.getElementById('notifTrigger');
+                            if (nTrigger) nTrigger.setAttribute('aria-expanded', 'false');
+                        }
+                    });
+                </script>
             </header>
 
             <!-- Page Body -->
             <main style="padding: 24px; max-width: 1400px; width: 100%; margin: 0 auto; box-sizing: border-box;">
                 {% if messages %}
-                    <div style="margin-bottom: 20px;">
+                    <div id="toast-container" style="position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px;">
                         {% for message in messages %}
-                            <div style="padding: 12px 16px; border-radius: 6px; background: #ecfdf5; border-left: 4px solid #10b981; color: #065f46; font-size: 0.9rem; margin-bottom: 8px;">
+                            <div class="toast-message" style="
+                                padding: 14px 20px; 
+                                border-radius: 12px; 
+                                font-size: 0.95rem; 
+                                font-weight: 500;
+                                box-shadow: 0 10px 30px rgba(0,0,0,0.1); 
+                                display: flex; 
+                                align-items: center; 
+                                gap: 12px;
+                                transform: translateX(120%);
+                                opacity: 0;
+                                transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+                                {% if message.tags == 'error' %}
+                                background: rgba(239, 68, 68, 0.95); color: white; border-left: 4px solid #b91c1c; backdrop-filter: blur(10px);
+                                {% elif message.tags == 'warning' %}
+                                background: rgba(245, 158, 11, 0.95); color: white; border-left: 4px solid #b45309; backdrop-filter: blur(10px);
+                                {% else %}
+                                background: rgba(16, 185, 129, 0.95); color: white; border-left: 4px solid #047857; backdrop-filter: blur(10px);
+                                {% endif %}
+                            ">
+                                {% if message.tags == 'error' %}
+                                    <span style="font-size: 1.2rem;">⚠️</span>
+                                {% elif message.tags == 'warning' %}
+                                    <span style="font-size: 1.2rem;">⚠️</span>
+                                {% else %}
+                                    <span style="font-size: 1.2rem;">✅</span>
+                                {% endif %}
                                 {{ message }}
                             </div>
                         {% endfor %}
                     </div>
+                    <script>
+                        document.addEventListener("DOMContentLoaded", function() {
+                            const toasts = document.querySelectorAll('.toast-message');
+                            toasts.forEach((toast, index) => {
+                                // Slide in
+                                setTimeout(() => {
+                                    toast.style.transform = 'translateX(0)';
+                                    toast.style.opacity = '1';
+                                }, 100 + (index * 150));
+                                
+                                // Slide out after 5 seconds
+                                setTimeout(() => {
+                                    toast.style.transform = 'translateX(120%)';
+                                    toast.style.opacity = '0';
+                                    setTimeout(() => toast.remove(), 400);
+                                }, 5000 + (index * 150));
+                            });
+                        });
+                    </script>
                 {% endif %}
                 {% block content %}{% endblock %}
             </main>

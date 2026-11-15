@@ -1,0 +1,5 @@
+{
+  "dependencies": {
+    "@veriworkly/ats-engine": "^0.22.0"
+  }
+}

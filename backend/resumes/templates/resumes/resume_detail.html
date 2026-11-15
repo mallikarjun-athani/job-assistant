@@ -3,6 +3,31 @@
 {% block title %}{{ resume.original_filename }} | My Resumes{% endblock %}
 
 {% block content %}
+<style>
+.score-report { margin: 24px 0; }
+.score-report-header { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.score-ring-large {
+    width: 92px; height: 92px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.7rem; font-weight: 800; color: #0f172a; background: #fff;
+    border: 8px solid #e2e8f0;
+}
+.score-report-label { margin: 0 0 4px; font-size: 1.05rem; font-weight: 700; color: #0f172a; }
+.score-report-meta { margin: 0; font-size: 0.82rem; color: #64748b; }
+.score-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 20px; }
+.score-section { border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; background: #fff; }
+.score-section-title { display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 0.85rem; color: #0f172a; margin-bottom: 6px; }
+.score-pro { font-size: 0.82rem; color: #166534; margin: 4px 0; }
+.score-con { font-size: 0.82rem; color: #991b1b; margin: 4px 0; }
+.score-tips { margin: 4px 0 0; padding-left: 16px; font-size: 0.78rem; color: #64748b; }
+.score-summary-box { margin-top: 16px; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; background: #eef2ff; font-size: 0.85rem; color: #312e81; line-height: 1.6; white-space: pre-wrap; }
+.score-pending { border: 1px dashed #cbd5e1; border-radius: 14px; padding: 20px; background: #f8fafc; }
+.score-pending h3 { margin: 0 0 6px; font-size: 1rem; color: #0f172a; }
+.score-pending p { margin: 0 0 12px; font-size: 0.85rem; color: #64748b; line-height: 1.6; }
+.score-pending .warn { color: #b45309; }
+.score-form { display: inline-flex; }
+</style>
+
     <section class="page-heading">
         <div>
             <p class="eyebrow">Resume details</p>
@@ -10,6 +35,7 @@
         </div>
         <div class="resume-actions">
             <a class="button button-secondary" href="{% url 'resumes:resume_list' %}">Back to resumes</a>
+            <a class="button button-secondary" href="{% url 'resumes:resume_score' resume.pk %}">{% if resume.score.is_available %}ATS Score Report{% else %}Check ATS Score{% endif %}</a>
             {% if file_available %}<a class="button button-primary" href="{% url 'resumes:resume_download' resume.pk %}">Download Resume</a>{% endif %}
         </div>
     </section>
@@ -21,6 +47,93 @@
         <div><span class="item-label">File size</span><strong>{{ resume.file_size_display }}</strong></div>
         <div><span class="item-label">Uploaded</span><strong>{{ resume.uploaded_at|date:"j M Y, H:i" }}</strong></div>
         <div><span class="item-label">Updated</span><strong>{{ resume.updated_at|date:"j M Y, H:i" }}</strong></div>
+    </section>
+
+    <section class="score-report" aria-label="ATS resume score">
+        <div class="section-heading"><h2>ATS Score Report</h2></div>
+
+        {% if resume.score.is_available %}
+            <div class="score-report-header">
+                <div class="score-ring-large" style="border-color: {{ resume.score.ring_color }};">{{ resume.score.score }}</div>
+                <div>
+                    <p class="score-report-label">{{ resume.score.label }} · Readiness Score</p>
+                    <p class="score-report-meta">
+                        Scored by VeriWorkly ATS Engine (local, offline)
+                        {% if resume.score.scored_at %} on {{ resume.score.scored_at|date:"j M Y, H:i" }}{% endif %}
+                        · <a href="{% url 'resumes:resume_score' resume.pk %}" style="color: #4f46e5; font-weight: 600; text-decoration: underline;">View Full ATS Checker / Match with Job Description →</a>
+                    </p>
+                </div>
+            </div>
+
+            {% if resume.score.sections %}
+            <div class="score-columns">
+                {% for section in resume.score.sections %}
+                <div class="score-section">
+                    <div class="score-section-title">
+                        <span>{{ section.label }}</span>
+                        {% if section.score is not None %}
+                        <span style="font-weight: 700; color: {% if section.score >= 85 %}#10b981{% elif section.score >= 70 %}#4f46e5{% elif section.score >= 50 %}#f59e0b{% else %}#ef4444{% endif %};">{{ section.score }}%</span>
+                        {% endif %}
+                    </div>
+                    {% if section.passed is not None and section.total is not None %}
+                    <p class="score-report-meta">{{ section.passed }}/{{ section.total }} checks passed</p>
+                    {% endif %}
+                    {% for pro in section.pros %}<p class="score-pro">✓ {{ pro }}</p>{% endfor %}
+                    {% for con in section.cons %}
+                    <div class="score-con">✗ {{ con.message }}</div>
+                    {% if con.tips %}<ul class="score-tips">{% for tip in con.tips %}<li>{{ tip }}</li>{% endfor %}</ul>{% endif %}
+                    {% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% if resume.score.strengths %}
+            <div style="margin-top: 18px;">
+                <h4 style="font-size: 0.85rem; font-weight: 700; color: #065f46; margin: 0 0 8px;">Key Strengths</h4>
+                {% for item in resume.score.strengths|slice:":6" %}
+                <p class="score-pro">✓ {{ item }}</p>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% if resume.score.improvements %}
+            <div style="margin-top: 18px;">
+                <h4 style="font-size: 0.85rem; font-weight: 700; color: #92400e; margin: 0 0 8px;">Recommended Fixes</h4>
+                {% for item in resume.score.improvements|slice:":6" %}
+                <div class="score-con">
+                    <strong>[{{ item.section }}]</strong> {{ item.message }}
+                    {% if item.tips %}<span style="color: #4f46e5; display: block; font-size: 0.78rem;">Fix: {{ item.tips.0 }}</span>{% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% if resume.score.suggested_summary %}
+            <div class="score-summary-box">{{ resume.score.suggested_summary }}</div>
+            {% endif %}
+
+            <div style="margin-top: 20px;">
+                <a href="{% url 'resumes:resume_score' resume.pk %}" class="button button-primary" style="display: inline-flex; align-items: center; gap: 6px; text-decoration: none;">
+                    Run Targeted Job Match & Check Detailed ATS Report →
+                </a>
+            </div>
+
+        {% elif resume.score and resume.score.status == 'pending' %}
+            <div class="score-pending">
+                <h3>Scoring in progress…</h3>
+                <p>This resume is being reviewed by the VeriWorkly ATS Engine. Refresh this page in a moment.</p>
+            </div>
+        {% else %}
+            <div class="score-pending">
+                <h3>{% if resume.score %}Scoring unavailable{% else %}Not scored yet{% endif %}</h3>
+                {% if resume.score and resume.score.error %}<p class="warn">{{ resume.score.error }}</p>{% endif %}
+                <p>VeriWorkly reviews your resume with deterministic ATS parsing to evaluate format, structure, contact, keywords, and content.</p>
+                <a href="{% url 'resumes:resume_score' resume.pk %}" class="button button-primary" style="display: inline-flex; align-items: center; gap: 6px; text-decoration: none; margin-top: 8px;">
+                    Check ATS Score
+                </a>
+            </div>
+        {% endif %}
     </section>
 
     <section class="extracted-text-section">

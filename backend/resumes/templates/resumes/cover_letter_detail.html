@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block title %}{{ cover_letter.display_role }} | Cover Letter{% endblock %}
+
+{% block content %}
+<style>
+.cl-detail-page {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    max-width: 860px;
+    margin: 0 auto;
+}
+.cl-breadcrumb {
+    font-size: 0.85rem;
+    color: #64748b;
+}
+.cl-breadcrumb a { color: #4f46e5; text-decoration: none; font-weight: 600; }
+.cl-breadcrumb a:hover { text-decoration: underline; }
+
+.cl-detail-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+.cl-detail-header h1 {
+    margin: 0 0 6px;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+.cl-detail-meta {
+    font-size: 0.85rem;
+    color: #64748b;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.cl-detail-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.btn-outline {
+    background: white;
+    border: 1px solid #cbd5e1;
+    color: #475569;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    font-family: inherit;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+.btn-outline:hover { background: #f8fafc; border-color: #94a3b8; }
+.btn-outline.primary {
+    background: #4f46e5;
+    border-color: #4f46e5;
+    color: white;
+}
+.btn-outline.primary:hover { background: #4338ca; border-color: #4338ca; }
+.btn-outline.danger { border-color: #fca5a5; color: #ef4444; }
+.btn-outline.danger:hover { background: #fef2f2; border-color: #f87171; }
+
+.cl-paper {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 44px 48px;
+    box-shadow: 0 8px 30px -12px rgba(0, 0, 0, 0.12);
+}
+.cl-paper-role {
+    margin: 0 0 4px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+.cl-paper-company {
+    margin: 0 0 28px;
+    font-size: 0.9rem;
+    color: #64748b;
+}
+.cl-paper-body {
+    white-space: pre-wrap;
+    font-size: 0.95rem;
+    line-height: 1.8;
+    color: #1e293b;
+    font-family: Georgia, 'Times New Roman', serif;
+}
+
+.cl-source {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 14px 18px;
+}
+.cl-source summary {
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.88rem;
+    color: #475569;
+}
+.cl-source pre {
+    margin: 14px 0 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-size: 0.8rem;
+    line-height: 1.6;
+    color: #475569;
+    max-height: 340px;
+    overflow-y: auto;
+    font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+}
+</style>
+
+<div class="cl-detail-page">
+
+    <div class="cl-breadcrumb">
+        <a href="{% url 'resumes:cover_letter_list' %}">← All Cover Letters</a>
+    </div>
+
+    <div class="cl-detail-header">
+        <div>
+            <h1>{{ cover_letter.display_role }}</h1>
+            <div class="cl-detail-meta">
+                <span>Created {{ cover_letter.created_at|date:"M j, Y, g:i a" }}</span>
+                <span>·</span>
+                <span>{{ cover_letter.word_count }} words</span>
+                {% if cover_letter.resume %}
+                    <span>·</span>
+                    <span>From {{ cover_letter.resume.original_filename }}</span>
+                {% endif %}
+                {% if cover_letter.job %}
+                    <span>·</span>
+                    <a href="{% url 'jobs:job_detail' cover_letter.job.pk %}" style="color: #4f46e5; text-decoration: none;">View job posting</a>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="cl-detail-actions">
+            <a href="{% url 'resumes:cover_letter_download' cover_letter.pk %}" class="btn-outline primary">⬇️ Download DOCX</a>
+            <a href="{% url 'resumes:cover_letter_download' cover_letter.pk %}?format=txt" class="btn-outline">⬇️ Download TXT</a>
+            <button type="button" class="btn-outline" onclick="copyCoverLetter(this)">📋 Copy</button>
+            <a href="{% url 'resumes:cover_letter_delete' cover_letter.pk %}" class="btn-outline danger">🗑️ Delete</a>
+        </div>
+    </div>
+
+    <div class="cl-paper">
+        {% if cover_letter.job_title %}
+            <p class="cl-paper-role">{{ cover_letter.job_title }}</p>
+        {% endif %}
+        {% if cover_letter.company_name %}
+            <p class="cl-paper-company">{{ cover_letter.company_name }}</p>
+        {% endif %}
+        <div class="cl-paper-body" id="cover-letter-body">{{ cover_letter.content }}</div>
+    </div>
+
+    {% if cover_letter.job_description %}
+        <details class="cl-source">
+            <summary>Job description used to generate this letter</summary>
+            <pre>{{ cover_letter.job_description }}</pre>
+        </details>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function copyCoverLetter(button) {
+    var body = document.getElementById('cover-letter-body');
+    if (!body) return;
+    var text = body.innerText;
+    var done = function () {
+        var original = button.innerHTML;
+        button.innerHTML = '✓ Copied';
+        setTimeout(function () { button.innerHTML = original; }, 1600);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(function () {});
+    } else {
+        var area = document.createElement('textarea');
+        area.value = text;
+        document.body.appendChild(area);
+        area.select();
+        document.execCommand('copy');
+        document.body.removeChild(area);
+        done();
+    }
+}
+</script>
+{% endblock %}

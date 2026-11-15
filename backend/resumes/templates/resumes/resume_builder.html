@@ -1,0 +1,281 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Create Resume | AutoApply AI{% endblock %}
+
+{% block content %}
+<style>
+    .builder-container {
+        display: flex;
+        flex-direction: column;
+        height: calc(100vh - 120px);
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    }
+
+    .builder-header {
+        padding: 20px 24px 0 24px;
+        background: #f8fafc;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .builder-title {
+        margin: 0;
+        font-size: 1.3rem;
+        font-weight: 700;
+        color: #0f172a;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .builder-instructions {
+        font-size: 0.9rem;
+        color: #64748b;
+        margin: 6px 0 20px 0;
+    }
+
+    /* Tabs */
+    .tabs {
+        display: flex;
+        gap: 24px;
+        border-bottom: 1px solid transparent;
+        margin-bottom: -1px;
+    }
+    .tab-btn {
+        background: none;
+        border: none;
+        padding: 12px 16px;
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: #64748b;
+        cursor: pointer;
+        border-bottom: 3px solid transparent;
+        transition: all 0.2s;
+    }
+    .tab-btn:hover { color: #0f172a; }
+    .tab-btn.active {
+        color: #4f46e5;
+        border-bottom-color: #4f46e5;
+    }
+
+    /* Tab Contents */
+    .tab-content { display: none; flex: 1; height: 100%; overflow: auto; }
+    .tab-content.active { display: flex; flex-direction: column; }
+
+    /* iframe */
+    .iframe-wrapper {
+        flex: 1;
+        width: 100%;
+        background: #f1f5f9;
+        position: relative;
+    }
+    .iframe-wrapper iframe {
+        width: 100%;
+        height: 100%;
+        border: none;
+        display: block;
+    }
+
+    /* Upload Zone */
+    .upload-container {
+        padding: 40px;
+        max-width: 600px;
+        margin: 40px auto;
+        width: 100%;
+    }
+    .upload-zone {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 60px 20px;
+        background: #f8fafc;
+        border: 2px dashed #cbd5e1;
+        border-radius: 12px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        text-align: center;
+    }
+    .upload-zone:hover, .upload-zone.dragover {
+        background: #f1f5f9;
+        border-color: #4f46e5;
+    }
+    .upload-zone svg {
+        color: #94a3b8;
+        margin-bottom: 12px;
+        width: 56px;
+        height: 56px;
+        transition: color 0.2s ease;
+    }
+    .upload-zone:hover svg { color: #4f46e5; }
+    .upload-zone .main-text {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #334155;
+        margin-bottom: 8px;
+    }
+    .upload-zone .main-text span { color: #4f46e5; }
+    .upload-zone .sub-text {
+        font-size: 0.9rem;
+        color: #64748b;
+    }
+    .upload-zone input[type="file"] {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0,0,0,0);
+        border: 0;
+    }
+    .upload-actions {
+        display: flex;
+        justify-content: center;
+        margin-top: 24px;
+    }
+    .upload-btn {
+        background: #4f46e5;
+        color: white;
+        border: none;
+        padding: 12px 32px;
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 1rem;
+        cursor: pointer;
+        transition: background 0.2s;
+        opacity: 0.5;
+        pointer-events: none;
+    }
+    .upload-btn.active {
+        opacity: 1;
+        pointer-events: auto;
+    }
+    .upload-btn:hover { background: #4338ca; }
+    .form-error {
+        color: #ef4444;
+        font-size: 0.85rem;
+        margin-top: 12px;
+        text-align: center;
+        font-weight: 500;
+    }
+</style>
+
+<div class="builder-container">
+    <div class="builder-header">
+        <h1 class="builder-title">Create Resume</h1>
+        <p class="builder-instructions">Choose how you want to add your resume. You can upload an existing one or build a new ATS-friendly one.</p>
+        
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('upload')">Option 1: Upload Resume</button>
+            <button class="tab-btn" onclick="switchTab('builder')">Option 2: ATS Friendly Resume Builder</button>
+        </div>
+    </div>
+
+    <!-- Tab 1: Upload -->
+    <div id="tab-upload" class="tab-content active">
+        <div class="upload-container">
+            <h2 style="margin-top:0; color:#0f172a; text-align:center;">Upload your own resume</h2>
+            <p style="color:#64748b; text-align:center; margin-bottom:24px;">Uploading will automatically analyze your resume with AI.</p>
+            
+            <form method="post" enctype="multipart/form-data" id="uploadForm">
+                {% csrf_token %}
+                {% if form.non_field_errors %}<div class="form-error">{{ form.non_field_errors }}</div>{% endif %}
+                
+                <label class="upload-zone" id="dropZone" for="{{ form.file.id_for_label }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                    <div class="main-text" id="fileText"><span>Click to upload</span> or drag and drop</div>
+                    <div class="sub-text">Supported formats: PDF, DOCX (Max 5MB)</div>
+                    {{ form.file }}
+                </label>
+                {% for error in form.file.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
+
+                <div class="upload-actions">
+                    <button class="upload-btn" type="submit" id="submitBtn">Upload & Auto-Analyze</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Tab 2: Builder -->
+    <div id="tab-builder" class="tab-content">
+        <div style="background:#fffbe8; padding:12px 24px; border-bottom:1px solid #fef08a; font-size:0.85rem; color:#854d0e; display:flex; justify-content:space-between; align-items:center;">
+            <span>💡 <strong>Tip:</strong> Build your resume here, download the PDF, then go back to the <strong>Upload Resume</strong> tab to upload and analyze it.</span>
+        </div>
+        <div class="iframe-wrapper">
+            <iframe src="https://ai-latex-resume-builder.vercel.app/" title="AI LaTeX Resume Builder"></iframe>
+        </div>
+    </div>
+</div>
+
+<script>
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+        
+        document.getElementById('tab-' + tabId).classList.add('active');
+        event.currentTarget.classList.add('active');
+    }
+
+    // File upload UI logic
+    const fileInput = document.querySelector('.upload-zone input[type="file"]');
+    const fileText = document.getElementById('fileText');
+    const submitBtn = document.getElementById('submitBtn');
+    const dropZone = document.getElementById('dropZone');
+
+    if(fileInput) {
+        fileInput.addEventListener('change', function(e) {
+            if (this.files && this.files[0]) {
+                fileText.innerHTML = `<span style="color:#0f172a; font-weight:700;">${this.files[0].name}</span> selected`;
+                submitBtn.classList.add('active');
+                submitBtn.innerHTML = 'Upload & Auto-Analyze';
+            } else {
+                fileText.innerHTML = `<span>Click to upload</span> or drag and drop`;
+                submitBtn.classList.remove('active');
+            }
+        });
+    }
+
+    // Drag and drop styles
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+        dropZone.addEventListener(eventName, preventDefaults, false);
+    });
+
+    function preventDefaults (e) {
+        e.preventDefault();
+        e.stopPropagation();
+    }
+
+    ['dragenter', 'dragover'].forEach(eventName => {
+        dropZone.addEventListener(eventName, highlight, false);
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+        dropZone.addEventListener(eventName, unhighlight, false);
+    });
+
+    function highlight(e) { dropZone.classList.add('dragover'); }
+    function unhighlight(e) { dropZone.classList.remove('dragover'); }
+
+    dropZone.addEventListener('drop', handleDrop, false);
+
+    function handleDrop(e) {
+        let dt = e.dataTransfer;
+        let files = dt.files;
+        if(files.length > 0) {
+            fileInput.files = files; // Assign files to the hidden input
+            fileInput.dispatchEvent(new Event('change')); // Trigger change event
+        }
+    }
+
+    // Submit animation
+    document.getElementById('uploadForm').addEventListener('submit', function() {
+        submitBtn.innerHTML = 'Uploading and Analyzing...';
+        submitBtn.style.opacity = '0.7';
+    });
+</script>
+{% endblock %}

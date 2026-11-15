@@ -14,4 +14,7 @@ urlpatterns = [
         views.UserPasswordChangeView.as_view(),
         name='change_password',
     ),
+    path('forgot-password/', views.forgot_password, name='forgot_password'),
+    path('verify-code/', views.verify_reset_code, name='verify_reset_code'),
+    path('reset-password/', views.reset_password_confirm, name='reset_password'),
 ]

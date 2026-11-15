@@ -9,6 +9,7 @@
         display: grid;
         grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
         gap: 20px;
+        align-items: start;
     }
     .card {
         background: white;
@@ -21,6 +22,8 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
+        flex-wrap: wrap;
+        gap: 16px;
         margin-bottom: 24px;
     }
     .ai-banner {
@@ -30,13 +33,17 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
-        width: 380px;
+        max-width: 380px;
+        width: 100%;
+        box-sizing: border-box;
+        flex-shrink: 0;
     }
     .stat-cards {
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         gap: 16px;
         margin-bottom: 24px;
+        min-width: 0;
     }
     .stat-card {
         display: flex;
@@ -46,6 +53,7 @@
         border: 1px solid #e2e8f0;
         border-radius: 12px;
         padding: 16px;
+        min-width: 0;
     }
     .stat-icon {
         width: 40px; height: 40px; border-radius: 8px;
@@ -53,9 +61,42 @@
     }
     .resume-row {
         display: grid;
-        grid-template-columns: 1fr 1fr 1fr;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 16px;
         margin-bottom: 24px;
+        min-width: 0;
+        align-items: stretch;
+    }
+    .resume-row > .card {
+        min-width: 0;
+        overflow: visible;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+    }
+    .resume-row code {
+        overflow-wrap: anywhere;
+        word-break: break-all;
+        font-size: 0.68rem;
+    }
+    .create-actions-card {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-width: 0;
+    }
+    .create-actions-header {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        min-width: 0;
+    }
+    .create-actions-header > div:last-child {
+        min-width: 0;
+        flex: 1;
+    }
+    .create-actions-header h3 {
+        overflow-wrap: break-word;
+        white-space: normal;
     }
     .pill {
         display: inline-flex;
@@ -67,17 +108,82 @@
     }
     .job-pill { background: #f1f5f9; color: #475569; margin-right: 6px; }
     .btn-primary { background: #4f46e5; color: white; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 500; cursor: pointer; }
+    .btn-primary:hover { background: #4338ca; }
+    .btn-secondary { background: white; color: #4f46e5; border: 1px solid #c7d2fe; padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer; }
+    .btn-secondary:hover { background: #eef2ff; }
+
+    /* Responsive Layout Fixes */
+    @media (max-width: 1400px) {
+        .resume-row {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .create-actions-card {
+            grid-column: 1 / -1;
+        }
+    }
+    @media (max-width: 1200px) {
+        .grid-container {
+            grid-template-columns: 1fr;
+        }
+        .resume-row {
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        }
+        .create-actions-card {
+            grid-column: auto;
+        }
+    }
+    @media (max-width: 900px) {
+        .hero-banner {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 16px;
+        }
+        .ai-banner {
+            width: 100%;
+            max-width: none;
+        }
+        .stat-cards {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+    @media (max-width: 600px) {
+        .stat-cards {
+            grid-template-columns: 1fr;
+        }
+        .resume-row {
+            grid-template-columns: 1fr;
+        }
+    }
 </style>
 
 <div class="grid-container">
     <!-- Left Column (Main content) -->
-    <div style="display: flex; flex-direction: column;">
+    <div style="display: flex; flex-direction: column; min-width: 0;">
         
         <!-- Hero section -->
         <div class="hero-banner">
             <div>
-                <h1 style="margin: 0 0 4px; font-size: 1.8rem; font-weight: 700; color: #0f172a;">Good Morning, {{ user.first_name|default:user.email|title }}! 👋</h1>
+                <h1 style="margin: 0 0 4px; font-size: 1.8rem; font-weight: 700; color: #0f172a;">
+                    <span id="greeting-text">Good Morning</span>,
+                    {{ user.first_name|default:user.email|title }}! 👋
+                </h1>
                 <p style="margin: 0; color: #64748b; font-size: 0.95rem;">Let's find and apply to your dream job today.</p>
+                <script>
+                    (function() {
+                        var hour = new Date().getHours();
+                        var greeting;
+                        if (hour >= 5 && hour < 12) {
+                            greeting = 'Good Morning';
+                        } else if (hour >= 12 && hour < 17) {
+                            greeting = 'Good Afternoon';
+                        } else if (hour >= 17 && hour < 21) {
+                            greeting = 'Good Evening';
+                        } else {
+                            greeting = 'Good Night';
+                        }
+                        document.getElementById('greeting-text').textContent = greeting;
+                    })();
+                </script>
             </div>
             
             <div class="ai-banner">
@@ -86,7 +192,6 @@
                     <ul style="margin: 0 0 12px; padding-left: 0; list-style: none; font-size: 0.75rem; color: #475569; line-height: 1.6;">
                         <li>✓ Find matching jobs</li>
                         <li>✓ Create ATS-friendly resume</li>
-                        <li>✓ Apply with one click</li>
                     </ul>
                     <button style="background: #1e293b; color: white; border: none; padding: 6px 12px; border-radius: 6px; font-size: 0.75rem; font-weight: 500; cursor: pointer;">Get Started →</button>
                 </div>
@@ -99,35 +204,33 @@
             <div class="stat-card">
                 <div class="stat-icon" style="background: #eef2ff; color: #4f46e5;">💼</div>
                 <div>
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <span style="font-size: 1.25rem; font-weight: 700; color: #0f172a;">42</span>
-                        <span style="font-size: 0.65rem; color: #10b981; background: #ecfdf5; padding: 2px 4px; border-radius: 4px;">↑ 12%</span>
-                    </div>
+                    <div style="font-size: 1.25rem; font-weight: 700; color: #0f172a;">{{ matching_job_count }}</div>
                     <div style="font-size: 0.75rem; color: #64748b;">Matching Jobs</div>
+                    <div style="font-size: 0.65rem; color: #94a3b8; margin-top: 2px;">New today</div>
                 </div>
             </div>
             <div class="stat-card">
                 <div class="stat-icon" style="background: #ecfdf5; color: #10b981;">🚀</div>
                 <div>
-                    <div style="display: flex; align-items: center; gap: 8px;">
-                        <span style="font-size: 1.25rem; font-weight: 700; color: #0f172a;">18</span>
-                        <span style="font-size: 0.65rem; color: #10b981; background: #ecfdf5; padding: 2px 4px; border-radius: 4px;">↑ 25%</span>
-                    </div>
+                    <div style="font-size: 1.25rem; font-weight: 700; color: #0f172a;">{{ applications_sent_count }}</div>
                     <div style="font-size: 0.75rem; color: #64748b;">Applications Sent</div>
+                    <div style="font-size: 0.65rem; color: #94a3b8; margin-top: 2px;">{{ active_application_count }} active in pipeline</div>
                 </div>
             </div>
             <div class="stat-card">
                 <div class="stat-icon" style="background: #fdf4ff; color: #d946ef;">📄</div>
                 <div>
-                    <div style="font-size: 1.25rem; font-weight: 700; color: #0f172a;">{{ resume_count|default:"5" }}</div>
-                    <div style="font-size: 0.75rem; color: #64748b;">Resumes Generated</div>
+                    <div style="font-size: 1.25rem; font-weight: 700; color: #0f172a;">{{ resume_count }}</div>
+                    <div style="font-size: 0.75rem; color: #64748b;">Resumes Uploaded</div>
+                    <div style="font-size: 0.65rem; color: #94a3b8; margin-top: 2px;">{{ analyzed_resume_count }} analyzed by AI</div>
                 </div>
             </div>
             <div class="stat-card">
                 <div class="stat-icon" style="background: #fff7ed; color: #f97316;">✉️</div>
                 <div>
-                    <div style="font-size: 1.25rem; font-weight: 700; color: #0f172a;">5</div>
+                    <div style="font-size: 1.25rem; font-weight: 700; color: #0f172a;">{{ cover_letter_count }}</div>
                     <div style="font-size: 0.75rem; color: #64748b;">Cover Letters Generated</div>
+                    <div style="font-size: 0.65rem; color: #94a3b8; margin-top: 2px;">{% if cover_letter_count %}<a href="{% url 'resumes:cover_letter_list' %}" style="color: #4f46e5; text-decoration: none;">View all →</a>{% else %}Create your first one{% endif %}</div>
                 </div>
             </div>
         </div>
@@ -136,129 +239,189 @@
         <div class="resume-row">
             <!-- Current Resume -->
             <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
-                <h3 style="margin: 0 0 16px; font-size: 0.95rem; font-weight: 600;">Your Current Resume</h3>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                    <h3 style="margin: 0; font-size: 0.95rem; font-weight: 600;">Your Current Resume</h3>
+                    <a href="{% url 'resumes:resume_list' %}" style="font-size: 0.75rem; font-weight: 600; color: #4f46e5; text-decoration: none;">Manage Resumes</a>
+                </div>
+                {% if latest_uploaded_resume %}
                 <div style="display: flex; gap: 12px; align-items: center;">
-                    <div style="background: #ef4444; color: white; width: 40px; height: 48px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.8rem;">PDF</div>
-                    <div>
-                        <div style="font-weight: 600; font-size: 0.85rem;">{{ latest_resume.original_filename|default:"Mallikarjun_Resume.pdf" }}</div>
-                        <div style="color: #64748b; font-size: 0.75rem; margin-top: 2px;">Uploaded on 20 Sep 2026</div>
+                    <div style="background: {% if latest_uploaded_resume.file_type == 'docx' %}#2563eb{% else %}#ef4444{% endif %}; color: white; width: 40px; height: 48px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.8rem;">{{ latest_uploaded_resume.file_type|upper }}</div>
+                    <div style="min-width: 0;">
+                        <div style="font-weight: 600; font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ latest_uploaded_resume.original_filename }}</div>
+                        <div style="color: #64748b; font-size: 0.75rem; margin-top: 2px;">Uploaded on {{ latest_uploaded_resume.uploaded_at|date:"M d, Y" }}</div>
                     </div>
                 </div>
+                <div style="margin-top: 12px; font-size: 0.75rem; color: #64748b;">Total Resumes: {{ resume_count }} · Analyzed Resumes: {{ analyzed_resume_count }}</div>
                 <div style="text-align: right; margin-top: 12px;">
-                    <span class="pill" style="background: #ecfdf5; color: #10b981;">Analyzed ✓</span>
+                    {% if latest_uploaded_resume.analysis %}
+                        <span class="pill" style="background: #ecfdf5; color: #10b981;">Analyzed ✓</span>
+                    {% else %}
+                        <span class="pill" style="background: #fff7ed; color: #f97316;">Analysis pending</span>
+                    {% endif %}
                 </div>
+                {% else %}
+                <p style="margin: 0; font-size: 0.8rem; color: #94a3b8; line-height: 1.5;">No resume uploaded yet. Upload one to unlock matching, resume analysis and AI cover letters.</p>
+                <div style="text-align: right; margin-top: 12px;">
+                    <a href="{% url 'resumes:resume_list' %}" class="btn-primary" style="display: inline-block; text-decoration: none;">Upload Resume →</a>
+                </div>
+                {% endif %}
             </div>
             
-            <!-- Match Score -->
+            <!-- Resume Score -->
             <div class="card">
-                <h3 style="margin: 0 0 16px; font-size: 0.95rem; font-weight: 600;">Resume Match Score</h3>
-                <div style="display: flex; align-items: center; gap: 16px;">
-                    <div style="width: 70px; height: 70px; border-radius: 50%; border: 6px solid #eef2ff; border-left-color: #4f46e5; border-top-color: #4f46e5; border-right-color: #4f46e5; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.2rem; color: #0f172a;">
-                        87%
+                <h3 style="margin: 0 0 4px; font-size: 0.95rem; font-weight: 600; display: flex; align-items: center; gap: 8px;">
+                    Resume Score
+                    <span style="font-size: 0.6rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 7px; background: #f1f5f9; color: #64748b; border-radius: 10px;">ATS</span>
+                </h3>
+                <p style="margin: 0 0 14px; font-size: 0.7rem; color: #94a3b8;">Scored automatically by VeriWorkly ATS Engine when you upload a resume.</p>
+
+                {% if scored_resumes %}
+                    <div style="display: flex; flex-direction: column; gap: 12px;">
+                        {% for resume in scored_resumes %}
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <div style="width: 46px; height: 46px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.9rem; color: #0f172a; background: #fff; border: 4px solid {% if resume.score %}{{ resume.score.ring_color }}{% else %}#e2e8f0{% endif %};">
+                                {% if resume.score.is_available %}{{ resume.score.score }}{% else %}–{% endif %}
+                            </div>
+                            <div style="flex: 1; min-width: 0;">
+                                <div style="font-weight: 600; font-size: 0.8rem; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ resume.original_filename }}</div>
+                                {% if resume.score.is_available %}
+                                    <div style="font-size: 0.72rem; color: #64748b; margin-top: 2px;">{{ resume.score.label }} · {{ resume.score.get_status_display }}</div>
+                                {% elif resume.score %}
+                                    <div style="font-size: 0.72rem; color: #b45309; margin-top: 2px;">{{ resume.score.error|default:"Scoring pending" }}</div>
+                                {% else %}
+                                    <div style="font-size: 0.72rem; color: #94a3b8; margin-top: 2px;">Not scored yet</div>
+                                {% endif %}
+                            </div>
+                            {% if resume.score.is_available %}
+                                <a href="{% url 'resumes:resume_score' resume.pk %}" style="font-size: 0.72rem; font-weight: 600; color: #4f46e5; text-decoration: none; white-space: nowrap;">Score Report →</a>
+                            {% else %}
+                                <a href="{% url 'resumes:resume_score' resume.pk %}" style="background: white; border: 1px solid #c7d2fe; color: #4338ca; border-radius: 6px; padding: 5px 10px; font-size: 0.72rem; font-weight: 600; text-decoration: none; white-space: nowrap;">Score now</a>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
                     </div>
-                    <ul style="list-style: none; padding: 0; margin: 0; font-size: 0.75rem; color: #475569; display: flex; flex-direction: column; gap: 4px;">
-                        <li><span style="color: #10b981;">●</span> Python ✓</li>
-                        <li><span style="color: #10b981;">●</span> Django ✓</li>
-                        <li><span style="color: #10b981;">●</span> SQL ✓</li>
-                        <li><span style="color: #f59e0b;">●</span> React ⚠ <span style="color: #94a3b8;">(Not found)</span></li>
-                        <li><span style="color: #f59e0b;">●</span> Cloud ⚠ <span style="color: #94a3b8;">(Basic)</span></li>
-                    </ul>
-                </div>
+                {% else %}
+                    <p style="margin: 0; font-size: 0.8rem; color: #94a3b8; line-height: 1.5;">Upload a resume to get an ATS score out of 100 with strengths and fixes.</p>
+                    <div style="margin-top: 12px;">
+                        <a href="{% url 'resumes:resume_list' %}" style="font-size: 0.78rem; font-weight: 600; color: #4f46e5; text-decoration: none;">Upload Resume →</a>
+                    </div>
+                {% endif %}
+
+                {% if not scoring_configured and scored_resumes %}
+                    <p style="margin: 14px 0 0; padding-top: 12px; border-top: 1px solid #f1f5f9; font-size: 0.68rem; color: #b45309; line-height: 1.5;">
+                        Automatic scoring is off: run <code>npm install @veriworkly/ats-engine</code> in the project root to enable the local ATS engine.
+                    </p>
+                {% endif %}
+
+                {% if average_match_score %}
+                    <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                        <div style="font-size: 0.75rem; color: #64748b;">Average job match · top {{ matching_jobs|length }} job{% if matching_jobs|length != 1 %}s{% endif %}</div>
+                        <div style="font-size: 0.95rem; font-weight: 700; color: #4f46e5;">{{ average_match_score }}%</div>
+                    </div>
+                {% endif %}
             </div>
             
             <!-- Generate specific resume -->
-            <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
-                <div style="display: flex; gap: 12px;">
-                    <div style="background: #fdf4ff; color: #d946ef; width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1rem;">✍️</div>
+            <div class="card create-actions-card">
+                <div class="create-actions-header">
+                    <div style="background: #fdf4ff; color: #d946ef; width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0;">✍️</div>
                     <div>
                         <h3 style="margin: 0 0 4px; font-size: 0.95rem; font-weight: 600;">Create Job-Specific Resume</h3>
                         <p style="margin: 0; font-size: 0.75rem; color: #64748b; line-height: 1.4;">Generate a custom resume for each job using AI.</p>
                     </div>
                 </div>
-                <button class="btn-primary" style="width: 100%; margin-top: 16px;">Generate Resume →</button>
+                <a href="{% url 'resumes:resume_builder' %}" class="btn-primary" style="width: 100%; margin-top: 16px; text-align: center; text-decoration: none; display: inline-block; box-sizing: border-box;">Create Resume →</a>
+                <a href="{% url 'resumes:cover_letter_list' %}" class="btn-secondary" style="width: 100%; margin-top: 10px; text-align: center; text-decoration: none; display: inline-block; box-sizing: border-box;">Create Cover Letter →</a>
             </div>
         </div>
 
         <!-- Top Matching Jobs -->
         <div style="margin-top: 8px;">
-            <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 16px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
                 <div>
-                    <h2 style="margin: 0 0 4px; font-size: 1.1rem; font-weight: 700; color: #0f172a;">Top Matching Jobs for You</h2>
-                    <p style="margin: 0; color: #64748b; font-size: 0.85rem;">Jobs ranked based on your skills and resume</p>
+                    <h2 style="margin: 0 0 4px; font-size: 1.1rem; font-weight: 700; color: #0f172a; display: flex; align-items: center; gap: 8px;">
+                        Top Matching Jobs for You
+                        <span style="font-size: 0.75rem; font-weight: 600; padding: 2px 8px; background: #dcfce7; color: #15803d; border-radius: 12px; display: inline-flex; align-items: center; gap: 4px;">
+                            <span style="width: 6px; height: 6px; background: #22c55e; border-radius: 50%;"></span> Daily Updated Live
+                        </span>
+                    </h2>
+                    <p style="margin: 0; color: #64748b; font-size: 0.85rem;">Jobs fetched live and ranked based on your skills and resume</p>
                 </div>
-                <a href="#" style="color: #4f46e5; font-size: 0.85rem; font-weight: 600; text-decoration: none;">View All →</a>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <a id="refresh-jobs-btn" href="?refresh=1{% if selected_tag and selected_tag != 'All Jobs' %}&tag={{ selected_tag }}{% endif %}" style="font-size: 0.8rem; padding: 6px 12px; background: #e0e7ff; color: #4338ca; border-radius: 6px; text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; transition: background 0.2s;" title="Fetch latest live jobs now" onclick="this.innerHTML='⏳ Fetching jobs...'; this.style.pointerEvents='none'; this.style.opacity='0.7';">
+                        🔄 Refresh Daily Jobs
+                    </a>
+                    <a href="{% url 'jobs:job_list' %}" style="color: #4f46e5; font-size: 0.85rem; font-weight: 600; text-decoration: none;">View All →</a>
+                </div>
             </div>
             
-            <div style="display: flex; gap: 8px; margin-bottom: 20px;">
-                <span class="pill" style="background: #4f46e5; color: white;">All Jobs</span>
-                <span class="pill job-pill">Python</span>
-                <span class="pill job-pill">Django</span>
-                <span class="pill job-pill">Full Stack</span>
-                <span class="pill job-pill">Remote</span>
-                <span class="pill job-pill">Bengaluru</span>
-                <span class="pill job-pill">Hybrid</span>
+            <div style="display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap;">
+                {% for tag in available_tags %}
+                    <a href="?tag={{ tag }}" class="pill job-pill" style="text-decoration: none; font-size: 0.8rem; font-weight: 600; border-radius: 20px; padding: 6px 14px; transition: all 0.2s; {% if selected_tag == tag %}background: #4f46e5; color: white; box-shadow: 0 2px 4px rgba(79,70,229,0.2);{% else %}background: #f1f5f9; color: #475569;{% endif %}">
+                    {{ tag }}
+                </a>
+                {% endfor %}
             </div>
             
             <div style="display: flex; flex-direction: column; gap: 12px;">
-                <!-- Job 1 -->
-                <div class="card" style="display: flex; align-items: center; padding: 20px;">
-                    <div style="font-size: 2rem; margin-right: 16px; font-weight: bold; color: #0284c7;">tcs</div>
-                    <div style="flex: 1;">
-                        <h3 style="margin: 0 0 4px; font-size: 1rem; font-weight: 600;">Python Developer</h3>
-                        <div style="color: #64748b; font-size: 0.8rem; margin-bottom: 8px;">Tata Consultancy Services (TCS) <span style="margin: 0 6px;">•</span> Bengaluru, India</div>
-                        <div style="display: flex; gap: 6px;">
-                            <span class="pill job-pill" style="font-weight: 500;">Python</span>
-                            <span class="pill job-pill" style="font-weight: 500;">Django</span>
-                            <span class="pill job-pill" style="font-weight: 500;">SQL</span>
-                            <span class="pill job-pill" style="font-weight: 500;">REST API</span>
-                            <span class="pill job-pill" style="font-weight: 500;">Git</span>
+                {% for job in matching_jobs %}
+                <div class="card" style="display: flex; align-items: center; padding: 20px; transition: transform 0.15s ease, box-shadow 0.15s ease;">
+                    <div style="font-size: 1.5rem; width: 52px; height: 52px; background: #f0f9ff; border-radius: 10px; display: flex; align-items: center; justify-content: center; margin-right: 16px; font-weight: bold; color: #0284c7; flex-shrink: 0; border: 1px solid #e0f2fe;">
+                        {{ job.company_name|slice:":2"|upper }}
+                    </div>
+                    <div style="flex: 1; min-width: 0;">
+                        <h3 style="margin: 0 0 4px; font-size: 1rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #0f172a;">{{ job.title }}</h3>
+                        <div style="color: #64748b; font-size: 0.8rem; margin-bottom: 8px;">{{ job.company_name }} <span style="margin: 0 6px;">•</span> 📍 {{ job.location }}</div>
+                        <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
+                            {% if job.category %}
+                            <span class="pill job-pill" style="font-weight: 500; font-size: 0.75rem; background: #f8fafc; color: #475569; border: 1px solid #e2e8f0;">{{ job.category }}</span>
+                            {% endif %}
+                            <span class="pill job-pill" style="font-weight: 500; font-size: 0.75rem; background: #f8fafc; color: #475569; border: 1px solid #e2e8f0;">{{ job.employment_type|default:"Full-time" }}</span>
+                            <span class="pill job-pill" style="font-weight: 600; font-size: 0.7rem; background: #faf5ff; color: #9333ea; border: 1px solid #f3e8ff;">🌐 {{ job.source|default:"Live Provider" }}</span>
                         </div>
                     </div>
-                    <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 12px;">
-                        <span class="pill" style="background: #ecfdf5; color: #10b981;">✓ 92% Match</span>
+                    <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 10px; flex-shrink: 0; margin-left: 12px;">
+                        <span class="pill" style="background: #ecfdf5; color: #059669; font-weight: 700; font-size: 0.8rem; border: 1px solid #a7f3d0; padding: 4px 10px; border-radius: 20px;">
+                            🎯 {{ job.match_score|default:"85" }}% Match
+                        </span>
                         <div style="text-align: right;">
-                            <div style="font-weight: 600; font-size: 0.9rem;">₹6 – 10 LPA</div>
-                            <div style="color: #94a3b8; font-size: 0.7rem;">Posted 2 days ago</div>
+                            <div style="font-weight: 600; font-size: 0.85rem; color: #1e293b;">
+                                {% if job.salary_min %}
+                                    {{ job.salary_currency }} {{ job.salary_min }} - {{ job.salary_max }}
+                                {% else %}
+                                    Competitive
+                                {% endif %}
+                            </div>
+                            <div style="color: #94a3b8; font-size: 0.7rem; margin-top: 2px;">
+                                {% if job.posted_at %}
+                                    Posted {{ job.posted_at|timesince }} ago
+                                {% else %}
+                                    Updated today
+                                {% endif %}
+                            </div>
                         </div>
                         <div style="display: flex; gap: 8px;">
-                            <button style="background: white; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px 12px; font-size: 0.8rem; font-weight: 600; color: #475569; cursor: pointer;">View Details</button>
-                            <button style="background: #6c5ce7; border: none; border-radius: 6px; padding: 6px 12px; font-size: 0.8rem; font-weight: 600; color: white; cursor: pointer;">Apply with AI</button>
+                            {% if job.job_url %}
+                            <a href="{{ job.job_url }}" target="_blank" rel="noopener noreferrer" style="background: #4f46e5; color: white; border-radius: 6px; padding: 6px 14px; font-size: 0.8rem; font-weight: 600; text-decoration: none; transition: background 0.2s;">View & Apply</a>
+                            {% else %}
+                            <a href="{% url 'jobs:job_detail' job.id %}" style="background: white; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 12px; font-size: 0.8rem; font-weight: 600; color: #475569; text-decoration: none;">Details</a>
+                            {% endif %}
                         </div>
                     </div>
                 </div>
-
-                <!-- Job 2 -->
-                <div class="card" style="display: flex; align-items: center; padding: 20px;">
-                    <div style="font-size: 1.5rem; margin-right: 16px; font-weight: bold;">ZOHO</div>
-                    <div style="flex: 1;">
-                        <h3 style="margin: 0 0 4px; font-size: 1rem; font-weight: 600;">Backend Developer (Django)</h3>
-                        <div style="color: #64748b; font-size: 0.8rem; margin-bottom: 8px;">Zoho <span style="margin: 0 6px;">•</span> Chennai, India <span style="margin: 0 6px;">•</span> Remote</div>
-                        <div style="display: flex; gap: 6px;">
-                            <span class="pill job-pill" style="font-weight: 500;">Python</span>
-                            <span class="pill job-pill" style="font-weight: 500;">Django</span>
-                            <span class="pill job-pill" style="font-weight: 500;">PostgreSQL</span>
-                            <span class="pill job-pill" style="font-weight: 500;">API</span>
-                            <span class="pill job-pill" style="font-weight: 500;">Docker</span>
-                        </div>
-                    </div>
-                    <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 12px;">
-                        <span class="pill" style="background: #ecfdf5; color: #10b981;">✓ 88% Match</span>
-                        <div style="text-align: right;">
-                            <div style="font-weight: 600; font-size: 0.9rem;">₹7 – 12 LPA</div>
-                            <div style="color: #94a3b8; font-size: 0.7rem;">Posted 1 day ago</div>
-                        </div>
-                        <div style="display: flex; gap: 8px;">
-                            <button style="background: white; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px 12px; font-size: 0.8rem; font-weight: 600; color: #475569; cursor: pointer;">View Details</button>
-                            <button style="background: #6c5ce7; border: none; border-radius: 6px; padding: 6px 12px; font-size: 0.8rem; font-weight: 600; color: white; cursor: pointer;">Apply with AI</button>
-                        </div>
-                    </div>
+                {% empty %}
+                <div class="card" style="padding: 30px; text-align: center; color: #64748b;">
+                    <p style="margin: 0 0 12px; font-size: 0.95rem; font-weight: 500;">No matching jobs found for "{{ selected_tag }}".</p>
+                    <a href="?refresh=1" style="display: inline-block; background: #4f46e5; color: white; padding: 8px 16px; border-radius: 6px; text-decoration: none; font-size: 0.85rem; font-weight: 600;">🔄 Fetch Live Jobs Now</a>
                 </div>
+                {% endfor %}
             </div>
         </div>
+
     </div>
     
     <!-- Right Column (Sidebar panels) -->
-    <div style="display: flex; flex-direction: column; gap: 24px;">
+    <div style="display: flex; flex-direction: column; gap: 24px; min-width: 0;">
         <!-- Profile Completion -->
         <div class="card">
             <div style="display: flex; justify-content: space-between; margin-bottom: 12px;">
@@ -282,46 +445,79 @@
         <div class="card">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
                 <h3 style="margin: 0; font-size: 0.95rem; font-weight: 700;">Recent Applications</h3>
-                <a href="#" style="color: #4f46e5; font-size: 0.75rem; font-weight: 600; text-decoration: none;">View All →</a>
+                <a href="{% url 'applications:application_list' %}" style="color: #4f46e5; font-size: 0.75rem; font-weight: 600; text-decoration: none;">View All →</a>
             </div>
             
             <div style="display: flex; flex-direction: column; gap: 16px;">
-                <div style="display: flex; align-items: center; gap: 12px;">
-                    <div style="font-size: 1rem; font-weight: bold; color: #0284c7; width: 32px;">tcs</div>
-                    <div style="flex: 1;">
-                        <div style="font-weight: 600; font-size: 0.8rem; color: #0f172a;">Python Developer</div>
-                        <div style="font-size: 0.7rem; color: #64748b;">TCS</div>
+                {% for app in recent_applications %}
+                <a href="{% url 'applications:application_detail' app.pk %}" style="display: flex; align-items: center; gap: 12px; text-decoration: none;">
+                    <div style="font-size: 1rem; font-weight: bold; color: #0284c7; width: 32px;">{{ app.job.company_name|slice:":3"|upper|default:"CO" }}</div>
+                    <div style="flex: 1; min-width: 0;">
+                        <div style="font-weight: 600; font-size: 0.8rem; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ app.job.title|truncatechars:20 }}</div>
+                        <div style="font-size: 0.7rem; color: #64748b;">{{ app.job.company_name }}</div>
                     </div>
                     <div style="text-align: right;">
-                        <div class="pill" style="background: #ecfdf5; color: #10b981; font-size: 0.65rem; padding: 2px 6px;">Applied</div>
-                        <div style="font-size: 0.65rem; color: #94a3b8; margin-top: 2px;">2 hours ago</div>
+                        {% if app.status == 'prepared' %}
+                        <div class="pill" style="background: #f1f5f9; color: #475569; font-size: 0.65rem; padding: 2px 6px;">Prepared</div>
+                        {% elif app.status == 'applied' %}
+                        <div class="pill" style="background: #eef2ff; color: #4f46e5; font-size: 0.65rem; padding: 2px 6px;">Sent</div>
+                        {% elif app.status == 'resume_viewed' %}
+                        <div class="pill" style="background: #e0f2fe; color: #0284c7; font-size: 0.65rem; padding: 2px 6px;">Resume Viewed</div>
+                        {% elif app.status == 'recruiter_contacted' %}
+                        <div class="pill" style="background: #f3e8ff; color: #9333ea; font-size: 0.65rem; padding: 2px 6px;">Recruiter</div>
+                        {% elif app.status == 'interviewing' %}
+                        <div class="pill" style="background: #fef3c7; color: #d97706; font-size: 0.65rem; padding: 2px 6px;">Interviewing</div>
+                        {% elif app.status == 'offer' %}
+                        <div class="pill" style="background: #ecfdf5; color: #10b981; font-size: 0.65rem; padding: 2px 6px;">Offer</div>
+                        {% elif app.status == 'rejected' %}
+                        <div class="pill" style="background: #fef2f2; color: #ef4444; font-size: 0.65rem; padding: 2px 6px;">Rejected</div>
+                        {% elif app.status == 'withdrawn' %}
+                        <div class="pill" style="background: #f1f5f9; color: #475569; font-size: 0.65rem; padding: 2px 6px;">Withdrawn</div>
+                        {% else %}
+                        <div class="pill" style="background: #f1f5f9; color: #475569; font-size: 0.65rem; padding: 2px 6px;">{{ app.get_status_display }}</div>
+                        {% endif %}
+                        <div style="font-size: 0.65rem; color: #94a3b8; margin-top: 2px;">{{ app.applied_at|timesince }} ago</div>
                     </div>
+                </a>
+                {% empty %}
+                <div style="text-align: center; color: #64748b; font-size: 0.85rem; line-height: 1.6;">
+                    No applications submitted yet.<br>
+                    <a href="{% url 'jobs:job_list' %}" style="color: #4f46e5; font-weight: 600;">Find a job to apply →</a>
                 </div>
-                
-                <div style="display: flex; align-items: center; gap: 12px;">
-                    <div style="font-size: 0.8rem; font-weight: bold; width: 32px;">ZOHO</div>
-                    <div style="flex: 1;">
-                        <div style="font-weight: 600; font-size: 0.8rem; color: #0f172a;">Backend Developer</div>
-                        <div style="font-size: 0.7rem; color: #64748b;">Zoho</div>
-                    </div>
-                    <div style="text-align: right;">
-                        <div class="pill" style="background: #ecfdf5; color: #10b981; font-size: 0.65rem; padding: 2px 6px;">Applied</div>
-                        <div style="font-size: 0.65rem; color: #94a3b8; margin-top: 2px;">1 day ago</div>
-                    </div>
-                </div>
-                
-                <div style="display: flex; align-items: center; gap: 12px;">
-                    <div style="font-size: 0.7rem; font-weight: bold; color: #0284c7; width: 32px;">Infosys</div>
-                    <div style="flex: 1;">
-                        <div style="font-weight: 600; font-size: 0.8rem; color: #0f172a;">Full Stack Developer</div>
-                        <div style="font-size: 0.7rem; color: #64748b;">Infosys</div>
-                    </div>
-                    <div style="text-align: right;">
-                        <div class="pill" style="background: #eef2ff; color: #4f46e5; font-size: 0.65rem; padding: 2px 6px;">In Progress</div>
-                        <div style="font-size: 0.65rem; color: #94a3b8; margin-top: 2px;">2 days ago</div>
-                    </div>
-                </div>
+                {% endfor %}
             </div>
+        </div>
+        
+        <!-- Active Job Alerts Card -->
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                <h3 style="margin: 0; font-size: 0.95rem; font-weight: 700; display: flex; align-items: center; gap: 6px;">
+                    <span>🔔</span> Active Job Alerts
+                </h3>
+                <a href="{% url 'notifications:alert_list' %}" style="color: #4f46e5; font-size: 0.75rem; font-weight: 600; text-decoration: none;">Manage →</a>
+            </div>
+
+            {% if active_alerts %}
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                    {% for alert in active_alerts %}
+                    <div style="padding: 10px 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                            <span style="font-weight: 600; font-size: 0.82rem; color: #0f172a;">{{ alert.keywords|truncatechars:28 }}</span>
+                            <span style="font-size: 0.68rem; font-weight: 600; text-transform: uppercase; padding: 2px 6px; border-radius: 4px; background: #eff6ff; color: #2563eb;">{{ alert.frequency }}</span>
+                        </div>
+                        <div style="font-size: 0.72rem; color: #64748b; display: flex; justify-content: space-between;">
+                            <span>{% if alert.location %}📍 {{ alert.location }}{% else %}Worldwide{% endif %}</span>
+                            <span>{% if alert.last_checked_at %}{{ alert.last_checked_at|timesince }} ago{% else %}Scanning{% endif %}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div style="text-align: center; color: #64748b; font-size: 0.82rem; padding: 12px 0;">
+                    No active job alerts.<br>
+                    <a href="{% url 'notifications:alert_list' %}" style="color: #4f46e5; font-weight: 600; text-decoration: none; margin-top: 6px; display: inline-block;">+ Set Up Job Alert</a>
+                </div>
+            {% endif %}
         </div>
         
         <!-- Recommended Skills -->
@@ -329,38 +525,22 @@
             <h3 style="margin: 0 0 16px; font-size: 0.95rem; font-weight: 700;">Recommended Skills to Learn</h3>
             
             <div style="display: flex; flex-direction: column; gap: 16px;">
+                {% for skill in recommended_skills %}
                 <div style="display: flex; align-items: center; justify-content: space-between;">
                     <div style="display: flex; align-items: center; gap: 12px;">
-                        <div style="color: #0ea5e9; font-size: 1.2rem;">⚛️</div>
+                        <div style="color: #0ea5e9; font-size: 1.2rem;">{{ skill.icon }}</div>
                         <div>
-                            <div style="font-size: 0.85rem; font-weight: 600;">React.js</div>
-                            <div style="font-size: 0.65rem; color: #f59e0b;">High demand</div>
+                            <div style="font-size: 0.85rem; font-weight: 600;">{{ skill.name }}</div>
+                            <div style="font-size: 0.65rem; color: #f59e0b;">{{ skill.demand }}</div>
                         </div>
                     </div>
                     <button style="background: white; border: 1px solid #4f46e5; color: #4f46e5; border-radius: 4px; padding: 4px 12px; font-size: 0.75rem; font-weight: 600; cursor: pointer;">Learn</button>
                 </div>
-                
-                <div style="display: flex; align-items: center; justify-content: space-between;">
-                    <div style="display: flex; align-items: center; gap: 12px;">
-                        <div style="color: #f59e0b; font-size: 1.2rem;">☁️</div>
-                        <div>
-                            <div style="font-size: 0.85rem; font-weight: 600;">Cloud (AWS)</div>
-                            <div style="font-size: 0.65rem; color: #f59e0b;">High demand</div>
-                        </div>
-                    </div>
-                    <button style="background: white; border: 1px solid #4f46e5; color: #4f46e5; border-radius: 4px; padding: 4px 12px; font-size: 0.75rem; font-weight: 600; cursor: pointer;">Learn</button>
+                {% empty %}
+                <div style="text-align: center; color: #64748b; font-size: 0.85rem;">
+                    No recommended skills at the moment.
                 </div>
-                
-                <div style="display: flex; align-items: center; justify-content: space-between;">
-                    <div style="display: flex; align-items: center; gap: 12px;">
-                        <div style="color: #0284c7; font-size: 1.2rem;">🐳</div>
-                        <div>
-                            <div style="font-size: 0.85rem; font-weight: 600;">Docker</div>
-                            <div style="font-size: 0.65rem; color: #f59e0b;">High demand</div>
-                        </div>
-                    </div>
-                    <button style="background: white; border: 1px solid #4f46e5; color: #4f46e5; border-radius: 4px; padding: 4px 12px; font-size: 0.75rem; font-weight: 600; cursor: pointer;">Learn</button>
-                </div>
+                {% endfor %}
             </div>
         </div>
     </div>

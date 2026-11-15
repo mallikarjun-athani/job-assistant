@@ -1,70 +1,330 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}My Resumes | AI Job Application Assistant{% endblock %}
+{% block title %}My Resumes | AutoApply AI{% endblock %}
 
 {% block content %}
-    <section class="page-heading">
-        <div>
-            <p class="eyebrow">Your documents</p>
-            <h1>My Resumes</h1>
-            <p class="description">Upload and manage your PDF and DOCX resumes.</p>
-        </div>
-    </section>
+<style>
+/* ── Layout & Typography ── */
+.resume-page {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    max-width: 900px;
+    margin: 0 auto;
+}
+.page-header h1 {
+    margin: 0 0 8px;
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+.page-header p {
+    margin: 0;
+    color: #64748b;
+    font-size: 0.95rem;
+}
 
-    <section class="resume-upload" aria-labelledby="upload-heading">
-        <div class="section-heading">
-            <p class="eyebrow">Add a document</p>
-            <h2 id="upload-heading">Upload Resume</h2>
-        </div>
-        <form method="post" enctype="multipart/form-data" class="resume-upload-form">
-            {% csrf_token %}
-            {% if form.non_field_errors %}<div class="form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
-            <div class="form-field">
-                <label for="{{ form.file.id_for_label }}">{{ form.file.label }}</label>
-                {{ form.file }}
-                <p class="field-help">Supported formats: PDF, DOCX. Maximum file size: 5 MB.</p>
-                {% for error in form.file.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
-            </div>
-            <button class="button button-primary" type="submit">Upload Resume</button>
-        </form>
-    </section>
+/* ── Resume List ── */
+.resume-list-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+.resume-list-header h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #0f172a;
+}
+.resume-count {
+    background: #f1f5f9;
+    color: #475569;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
 
-    <section class="resume-section" aria-labelledby="resumes-heading">
-        <div class="section-heading resume-list-heading">
-            <h2 id="resumes-heading">Your documents</h2>
-            <span class="resume-count">{{ resumes|length }} total</span>
+.resume-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+}
+.resume-card {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    transition: box-shadow 0.2s, border-color 0.2s;
+}
+.resume-card:hover {
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+    border-color: #cbd5e1;
+}
+
+.resume-top {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+}
+.resume-icon {
+    width: 52px;
+    height: 52px;
+    background: #e0e7ff;
+    color: #4f46e5;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.resume-info {
+    flex: 1;
+    min-width: 0;
+}
+.resume-name {
+    margin: 0 0 4px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #0f172a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.resume-meta {
+    font-size: 0.85rem;
+    color: #64748b;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+.status-badge.analyzed { background: #dcfce7; color: #166534; }
+.status-badge.pending { background: #f1f5f9; color: #475569; }
+.status-badge.failed { background: #fee2e2; color: #991b1b; }
+.status-badge.scoring { background: #fef3c7; color: #92400e; }
+
+.score-block {
+    margin-top: 10px;
+    padding: 12px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+}
+.score-row { display: flex; align-items: center; gap: 12px; }
+.score-ring {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 0.9rem;
+    color: #0f172a;
+    background: white;
+}
+.score-name { font-weight: 700; font-size: 0.85rem; color: #0f172a; }
+.score-note { font-size: 0.75rem; color: #64748b; margin-top: 2px; }
+.score-note.warn { color: #b45309; }
+
+.scoring-hint {
+    margin-top: 12px;
+    padding: 10px 12px;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 10px;
+    font-size: 0.72rem;
+    color: #92400e;
+    line-height: 1.5;
+}
+.scoring-hint code {
+    background: #fef3c7;
+    padding: 1px 4px;
+    border-radius: 4px;
+    font-size: 0.7rem;
+}
+
+.flash {
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    border: 1px solid transparent;
+}
+.flash.success { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+.flash.warning { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+.flash.info { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+.flash.error { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+
+.resume-actions {
+    display: flex;
+    justify-content: flex-end; /* Align to the right */
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    border-top: 1px solid #f1f5f9;
+    padding-top: 16px;
+}
+
+.btn-outline {
+    background: white;
+    border: 1px solid #cbd5e1;
+    color: #475569;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s;
+}
+.btn-outline.danger {
+    border-color: #fca5a5;
+    color: #ef4444;
+}
+.btn-outline.danger:hover { color: #dc2626; border-color: #f87171; background: #fef2f2; }
+
+.empty-state {
+    text-align: center;
+    padding: 48px 20px;
+    background: white;
+    border: 1px dashed #cbd5e1;
+    border-radius: 16px;
+    color: #64748b;
+}
+.empty-state h3 { color: #0f172a; margin: 12px 0 4px; font-size: 1.1rem; }
+.empty-state a {
+    display: inline-block;
+    margin-top: 12px;
+    background: #4f46e5;
+    color: white;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-weight: 600;
+    text-decoration: none;
+}
+.empty-state a:hover { background: #4338ca; }
+</style>
+
+    <div class="resume-page">
+    
+    {% if messages %}
+        {% for message in messages %}
+        <div class="flash {{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="page-header">
+        <h1>My Resumes</h1>
+        <p>Manage your saved resumes. New resumes are automatically analyzed.</p>
+    </div>
+
+    <!-- Resumes List -->
+    <div class="resume-list-container">
+        <div class="resume-list-header">
+            <h2>Your Documents</h2>
+            <span class="resume-count">{{ resumes|length }}</span>
         </div>
+
         {% if resumes %}
-            <div class="resume-list">
+            <div class="resume-grid">
                 {% for resume in resumes %}
-                    <article class="resume-item">
-                        <div class="resume-metadata">
-                            <h3>{{ resume.original_filename }}</h3>
-                            <p>{{ resume.file_type }} <span aria-hidden="true">·</span> {{ resume.file_size_display }} <span aria-hidden="true">·</span> Uploaded {{ resume.uploaded_at|date:"j M Y" }}</p>
-                            <p class="analysis-status">{% if resume.analysis %}Analysis available{% else %}Not analyzed{% endif %}</p>
+                    <div class="resume-card">
+                        <div class="resume-top">
+                            <div class="resume-icon">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                            </div>
+                            <div class="resume-info">
+                                <h3 class="resume-name" title="{{ resume.original_filename }}">{{ resume.original_filename }}</h3>
+                                <div class="resume-meta">
+                                    <span>{{ resume.file_type }}</span> · 
+                                    <span>{{ resume.file_size_display }}</span> · 
+                                    <span>Uploaded {{ resume.uploaded_at|date:"M j, Y" }}</span>
+                                </div>
+                                <div style="margin-top: 8px;">
+                                    {% if resume.analysis %}
+                                        <span class="status-badge analyzed">✓ Analysis available</span>
+                                    {% else %}
+                                        <span class="status-badge pending">Not analyzed</span>
+                                    {% endif %}
+                                    {% if resume.score.is_available %}
+                                        <span class="status-badge analyzed" style="margin-left: 6px;">ATS Score {{ resume.score.score }}/100</span>
+                                    {% elif resume.score.status == 'failed' %}
+                                        <span class="status-badge failed" style="margin-left: 6px;">Scoring failed</span>
+                                    {% elif resume.score.status == 'pending' %}
+                                        <span class="status-badge scoring" style="margin-left: 6px;">Scoring…</span>
+                                    {% endif %}
+                                </div>
+
+                                {% if resume.score.is_available or resume.score.status == 'failed' or resume.score.status == 'unavailable' %}
+                                    <div class="score-block">
+                                        <div class="score-row">
+                                            <div class="score-ring" style="border: 4px solid {% if resume.score.is_available %}{{ resume.score.ring_color }}{% else %}#e2e8f0{% endif %};">
+                                                {% if resume.score.is_available %}{{ resume.score.score }}{% else %}–{% endif %}
+                                            </div>
+                                            <div style="min-width: 0;">
+                                                {% if resume.score.is_available %}
+                                                    <div class="score-name">{{ resume.score.label }} ATS score</div>
+                                                    <div class="score-note">Scored by VeriWorkly ATS Engine{% if resume.score.scored_at %} on {{ resume.score.scored_at|date:"M j, Y" }}{% endif %}</div>
+                                                {% else %}
+                                                    <div class="score-name" style="color: #92400e;">{{ resume.score.get_status_display }}</div>
+                                                    <div class="score-note warn">{{ resume.score.error }}</div>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% endif %}
+                            </div>
                         </div>
+
                         <div class="resume-actions">
-                            <a class="button button-secondary" href="{% url 'resumes:resume_detail' resume.pk %}">View</a>
-                            <a class="button button-secondary" href="{% url 'resumes:resume_download' resume.pk %}">Download</a>
-                            <a class="button button-danger" href="{% url 'resumes:resume_delete' resume.pk %}">Delete</a>
-                            {% if resume.analysis %}<a class="button button-secondary" href="{% url 'resumes:resume_analysis' resume.pk %}">View Analysis</a>{% endif %}
-                            <form class="analysis-form" method="post" action="{% url 'resumes:resume_analyze' resume.pk %}" data-analysis-form>
-                                {% csrf_token %}
-                                <button class="button button-primary" type="submit">{% if resume.analysis %}Re-analyze Resume{% else %}Analyze Resume{% endif %}</button>
-                                <span class="analysis-loading" role="status" aria-live="polite" hidden>Analyzing your resume... Extracting skills, education, experience and projects...</span>
-                            </form>
+                            <a href="{% url 'resumes:resume_score' resume.pk %}" class="btn-outline">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                                {% if resume.score.is_available %}ATS Score Report{% else %}Check ATS Score{% endif %}
+                            </a>
+                            <a href="{% url 'resumes:resume_delete' resume.pk %}" class="btn-outline danger">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                                Delete
+                            </a>
                         </div>
-                    </article>
+                    </div>
                 {% endfor %}
             </div>
         {% else %}
-            <div class="resume-empty">
-                <h3>No resumes uploaded yet.</h3>
-                <p>Upload your first resume to start using the AI Job Application Assistant.</p>
+            <div class="empty-state">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color: #94a3b8;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
+                <h3>No resumes found</h3>
+                <p>You haven't uploaded or created any resumes yet.</p>
+                <a href="{% url 'resumes:resume_builder' %}">Create Resume</a>
             </div>
         {% endif %}
-    </section>
+        {% if not scoring_configured %}
+            <div class="scoring-hint">
+                <strong>Automatic ATS scoring is off.</strong>
+                Run <code>npm install @veriworkly/ats-engine</code> in the project root to enable the local, offline ATS scoring engine.
+            </div>
+        {% endif %}
+    </div>
+</div>
 {% endblock %}
-
-{% block scripts %}<script src="{% static 'js/resume-analysis.js' %}" defer></script>{% endblock %}

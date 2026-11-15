@@ -1,0 +1,474 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ application.job.title }} · Application Tracker | AutoApply AI{% endblock %}
+
+{% block content %}
+<style>
+/* ── Layout ── */
+.appd-page { display: flex; flex-direction: column; gap: 18px; }
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #4f46e5;
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+.back-link:hover { color: #4338ca; }
+
+/* ── Header card ── */
+.appd-header {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 22px 26px;
+    display: flex;
+    gap: 18px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+}
+.appd-logo {
+    width: 58px; height: 58px; border-radius: 12px;
+    background: #f0f9ff; border: 1px solid #e0f2fe;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.25rem; font-weight: 800; color: #0284c7;
+    flex-shrink: 0; font-family: monospace;
+}
+.appd-title { margin: 0 0 4px; font-size: 1.35rem; font-weight: 700; color: #0f172a; }
+.appd-company { font-size: 0.9rem; font-weight: 600; color: #4f46e5; margin-bottom: 8px; }
+.appd-meta { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.78rem; color: #64748b; }
+.appd-meta span { display: flex; align-items: center; gap: 4px; }
+.appd-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-left: auto; }
+
+.app-btn {
+    background: #4f46e5;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 16px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    text-decoration: none;
+    display: inline-block;
+    white-space: nowrap;
+    transition: background 0.15s;
+}
+.app-btn:hover { background: #4338ca; color: white; }
+.app-btn.ghost { background: white; color: #475569; border: 1px solid #cbd5e1; }
+.app-btn.ghost:hover { background: #f8fafc; color: #0f172a; border-color: #94a3b8; }
+.app-btn.danger { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+.app-btn.danger:hover { background: #fee2e2; color: #b91c1c; }
+
+/* ── Status badges ── */
+.status-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    border-radius: 20px; padding: 5px 12px;
+    font-size: 0.78rem; font-weight: 700; border: 1px solid transparent;
+}
+.st-neutral { background: #f1f5f9; color: #475569; border-color: #e2e8f0; }
+.st-indigo  { background: #eef2ff; color: #4338ca; border-color: #c7d2fe; }
+.st-sky     { background: #e0f2fe; color: #0369a1; border-color: #bae6fd; }
+.st-violet  { background: #f5f3ff; color: #6d28d9; border-color: #ddd6fe; }
+.st-amber   { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+.st-green   { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+.st-red     { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+.st-slate   { background: #f8fafc; color: #475569; border-color: #cbd5e1; }
+
+/* ── Pipeline stepper ── */
+.pipeline-card {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 20px 26px;
+}
+.pipeline-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+.pipeline-head h2 { margin: 0; font-size: 0.95rem; font-weight: 700; color: #0f172a; }
+.pipeline-head .hint { font-size: 0.75rem; color: #64748b; }
+.pipeline { display: flex; align-items: flex-start; flex-wrap: wrap; }
+.step { flex: 1; min-width: 104px; text-align: center; position: relative; }
+.step-dot {
+    width: 34px; height: 34px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 0.95rem;
+    background: #f1f5f9;
+    border: 2px solid #e2e8f0;
+    color: #94a3b8;
+    position: relative;
+    z-index: 1;
+}
+.step-label { margin-top: 8px; font-size: 0.72rem; font-weight: 600; color: #64748b; line-height: 1.3; }
+.step-connector { flex: 1; min-width: 18px; height: 2px; background: #e2e8f0; margin-top: 16px; }
+.step.done .step-dot { background: #ecfdf5; border-color: #34d399; color: #047857; }
+.step.done + .step-connector { background: #34d399; }
+.step.done .step-label { color: #047857; }
+.step.current .step-dot {
+    background: #4f46e5; border-color: #4f46e5; color: white;
+    box-shadow: 0 0 0 4px rgba(79,70,229,0.15);
+}
+.step.current .step-label { color: #4f46e5; font-weight: 700; }
+.step.stopped .step-dot { background: #fef2f2; border-color: #f87171; color: #b91c1c; }
+.step.stopped .step-label { color: #b91c1c; font-weight: 700; }
+
+.pipeline-terminal {
+    margin-top: 16px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.pipeline-terminal.rejected { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+.pipeline-terminal.withdrawn { background: #f8fafc; color: #475569; border: 1px solid #e2e8f0; }
+
+/* ── Two column body ── */
+.appd-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+    gap: 18px;
+    align-items: start;
+}
+@media (max-width: 1100px) { .appd-grid { grid-template-columns: 1fr; } }
+.panel {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 20px 24px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+}
+.panel h3 { margin: 0 0 4px; font-size: 0.95rem; font-weight: 700; color: #0f172a; }
+.panel .panel-sub { margin: 0 0 16px; font-size: 0.78rem; color: #64748b; }
+
+/* ── Forms ── */
+.status-form-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+.form-field { margin-bottom: 14px; }
+.form-field label {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+.form-field input, .form-field select, .form-field textarea {
+    width: 100%;
+    border: 1.5px solid #e2e8f0;
+    background: #f8fafc;
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 0.85rem;
+    font-family: inherit;
+    color: #0f172a;
+    outline: none;
+    transition: border-color 0.15s, background 0.15s;
+}
+.form-field input:focus, .form-field select:focus, .form-field textarea:focus {
+    border-color: #4f46e5;
+    background: white;
+}
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+/* ── Timeline ── */
+.timeline { display: flex; flex-direction: column; }
+.tl-item { display: flex; gap: 14px; padding-bottom: 20px; }
+.tl-item:last-child { padding-bottom: 0; }
+.tl-rail { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
+.tl-dot {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: #f8fafc; border: 1px solid #e2e8f0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.8rem;
+}
+.tl-line { flex: 1; width: 2px; background: #e2e8f0; margin: 4px 0; }
+.tl-item:last-child .tl-line { display: none; }
+.tl-body { flex: 1; min-width: 0; padding-top: 3px; }
+.tl-head { font-size: 0.85rem; font-weight: 700; color: #0f172a; }
+.tl-when { font-size: 0.7rem; color: #94a3b8; margin-top: 1px; }
+.tl-msg {
+    margin-top: 6px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 0.8rem;
+    color: #334155;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+/* ── Key value list ── */
+.kv { display: flex; flex-direction: column; }
+.kv-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 0;
+    border-bottom: 1px dashed #eef2f7;
+    font-size: 0.8rem;
+}
+.kv-row:last-child { border-bottom: none; }
+.kv-row .k { color: #64748b; font-weight: 600; }
+.kv-row .v { color: #0f172a; font-weight: 600; text-align: right; word-break: break-word; }
+.prose {
+    font-size: 0.82rem;
+    color: #334155;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+.prose-block {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-top: 8px;
+}
+.alert-overdue {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+</style>
+
+<div class="appd-page">
+
+    <a href="{% url 'applications:application_list' %}" class="back-link">← Back to all applications</a>
+
+    <!-- Header -->
+    <div class="appd-header">
+        <div class="appd-logo">{{ application.job.company_name|slice:":2"|upper|default:"CO" }}</div>
+        <div style="flex:1;min-width:0;">
+            <h1 class="appd-title">{{ application.job.title }}</h1>
+            <div class="appd-company">{{ application.job.company_name|default:"Company not listed" }}</div>
+            <div class="appd-meta">
+                {% if application.job.location %}<span>📍 {{ application.job.location }}</span>{% endif %}
+                {% if application.job.employment_type %}<span>💼 {{ application.job.employment_type }}</span>{% endif %}
+                <span>🕒 {{ application.days_open }} day{{ application.days_open|pluralize }} in pipeline</span>
+                {% if application.job.source %}<span>🌐 {{ application.job.source }}</span>{% endif %}
+            </div>
+        </div>
+        <div class="appd-actions">
+            <span class="status-badge st-{{ application.status_tone }}">{{ application.status_icon }} {{ application.get_status_display }}</span>
+            {% if application.job.job_url %}
+                <a href="{{ application.job.job_url }}" target="_blank" rel="noopener noreferrer" class="app-btn">Open Job ↗</a>
+            {% endif %}
+            <a href="{% url 'applications:application_delete' application.pk %}" class="app-btn danger">Stop tracking</a>
+        </div>
+    </div>
+
+    {% if application.follow_up_overdue %}
+    <div class="alert-overdue">⚠️ Follow-up was due {{ application.follow_up_on|date:"M d, Y" }}{% if application.follow_up_note %} · {{ application.follow_up_note }}{% endif %}</div>
+    {% endif %}
+
+    <!-- Pipeline stepper -->
+    <div class="pipeline-card">
+        <div class="pipeline-head">
+            <h2>Application pipeline</h2>
+            <span class="hint">Update the stage each time the recruiter responds.</span>
+        </div>
+        <div class="pipeline">
+            {% for value, label, icon, state in application.pipeline_state %}
+                {% if not forloop.first %}<div class="step-connector"></div>{% endif %}
+                <div class="step {{ state }}">
+                    <div class="step-dot">{% if state == 'done' %}✓{% else %}{{ icon }}{% endif %}</div>
+                    <div class="step-label">{{ label }}</div>
+                </div>
+            {% endfor %}
+        </div>
+        {% if not application.is_open %}
+            <div class="pipeline-terminal {{ application.status }}">
+                {{ application.status_icon }}
+                Closed as "{{ application.get_status_display }}" · stopped at stage {{ application.reached_stage_index|add:1 }} of 6
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="appd-grid">
+        <!-- Left column -->
+        <div style="display:flex;flex-direction:column;gap:18px;">
+
+            <!-- Quick status update -->
+            <div class="panel">
+                <h3>Update status</h3>
+                <p class="panel-sub">Move this application forward whenever you hear back.</p>
+                <form method="post" action="{% url 'applications:application_update_status' application.pk %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <div class="status-form-row">
+                        <div class="form-field" style="margin-bottom:0;min-width:200px;flex:1;">
+                            <label for="statusSelect">New status</label>
+                            <select name="status" id="statusSelect" class="status-select" style="max-width:none;width:100%;">
+                                {% for value, label in status_choices %}
+                                    <option value="{{ value }}" {% if value == application.status %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-field" style="margin-bottom:0;flex:2;min-width:220px;">
+                            <label for="statusMessage">What happened? (optional)</label>
+                            <input type="text" name="message" id="statusMessage" placeholder="e.g. Recruiter replied on WhatsApp">
+                        </div>
+                        <button type="submit" class="app-btn">Save status</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Timeline -->
+            <div class="panel">
+                <h3>Activity timeline</h3>
+                <p class="panel-sub">Every status change, note and reminder for this application.</p>
+                <div class="timeline">
+                    {% for event in events %}
+                    <div class="tl-item">
+                        <div class="tl-rail">
+                            <div class="tl-dot">{{ event.icon }}</div>
+                            <div class="tl-line"></div>
+                        </div>
+                        <div class="tl-body">
+                            <div class="tl-head">{{ event.headline }}</div>
+                            <div class="tl-when">{{ event.created_at|date:"M d, Y · H:i" }} ({{ event.created_at|timesince }} ago)</div>
+                            {% if event.message %}<div class="tl-msg">{{ event.message }}</div>{% endif %}
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="panel-sub" style="margin:0;">No activity recorded yet.</p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Add note -->
+            <div class="panel">
+                <h3>Add a note</h3>
+                <p class="panel-sub">Calls, emails, interview feedback, referrals — keep it all in one place.</p>
+                <form method="post" action="{% url 'applications:application_add_note' application.pk %}">
+                    {% csrf_token %}
+                    <div class="form-field">
+                        <label for="noteInput">Note</label>
+                        <textarea name="note" id="noteInput" rows="3" placeholder="e.g. Called the recruiter, asked about notice period."></textarea>
+                    </div>
+                    <button type="submit" class="app-btn">Add to timeline</button>
+                </form>
+            </div>
+
+            <!-- Cover letter -->
+            <div class="panel">
+                <h3>Cover letter</h3>
+                <p class="panel-sub">Stored with this application so you can reuse it for similar roles.</p>
+                {% if application.cover_letter %}
+                    <div class="prose-block prose">{{ application.cover_letter }}</div>
+                {% else %}
+                    <p class="panel-sub" style="margin:0;">No cover letter saved for this application yet.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Right column -->
+        <div style="display:flex;flex-direction:column;gap:18px;">
+            <div class="panel">
+                <h3>Application details</h3>
+                <p class="panel-sub">Channel, resume, reminders.</p>
+                <div class="kv">
+                    <div class="kv-row"><span class="k">Status</span><span class="v">{{ application.get_status_display }}</span></div>
+                    <div class="kv-row"><span class="k">Applied via</span><span class="v">{{ application.get_apply_channel_display }}</span></div>
+                    <div class="kv-row"><span class="k">Tracked on</span><span class="v">{{ application.applied_at|date:"M d, Y" }}</span></div>
+                    <div class="kv-row"><span class="k">Sent on</span><span class="v">{% if application.sent_at %}{{ application.sent_at|date:"M d, Y" }}{% else %}Not sent yet{% endif %}</span></div>
+                    <div class="kv-row"><span class="k">Status since</span><span class="v">{{ application.status_changed_at|date:"M d, Y" }}</span></div>
+                    <div class="kv-row"><span class="k">Resume used</span><span class="v">{% if application.resume %}{{ application.resume.original_filename|truncatechars:24 }}{% else %}—{% endif %}</span></div>
+                    <div class="kv-row"><span class="k">Match score</span><span class="v">{% if application.match_score %}{{ application.match_score }}%{% else %}—{% endif %}</span></div>
+                    <div class="kv-row"><span class="k">Follow-up</span><span class="v">{% if application.follow_up_on %}{{ application.follow_up_on|date:"M d, Y" }}{% else %}Not scheduled{% endif %}</span></div>
+                    {% if application.follow_up_note %}<div class="kv-row"><span class="k">Follow-up note</span><span class="v">{{ application.follow_up_note }}</span></div>{% endif %}
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>Update details</h3>
+                <p class="panel-sub">Log how you applied and schedule your next move.</p>
+                <form method="post" action="{% url 'applications:application_update_details' application.pk %}">
+                    {% csrf_token %}
+                    <div class="form-field">
+                        <label for="d_resume">Resume used</label>
+                        <select name="resume" id="d_resume">
+                            <option value="">None</option>
+                            {% for item in resumes %}
+                                <option value="{{ item.pk }}" {% if application.resume_id == item.pk %}selected{% endif %}>{{ item.original_filename|truncatechars:26 }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-field">
+                        <label for="d_channel">Applied via</label>
+                        <select name="apply_channel" id="d_channel">
+                            {% for value, label in apply_channel_choices %}
+                                <option value="{{ value }}" {% if value == application.apply_channel %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-field">
+                            <label for="d_match">Match score %</label>
+                            <input type="number" name="match_score" id="d_match" min="0" max="100" value="{{ application.match_score|default_if_none:'' }}">
+                        </div>
+                        <div class="form-field">
+                            <label for="d_follow">Follow-up date</label>
+                            <input type="date" name="follow_up_on" id="d_follow" value="{{ application.follow_up_on|date:'Y-m-d' }}">
+                        </div>
+                    </div>
+                    <div class="form-field">
+                        <label for="d_follow_note">Follow-up reminder</label>
+                        <input type="text" name="follow_up_note" id="d_follow_note" value="{{ application.follow_up_note }}" placeholder="e.g. Follow up if no reply">
+                    </div>
+                    <div class="form-field">
+                        <label for="d_cover">Cover letter</label>
+                        <textarea name="cover_letter" id="d_cover" rows="6" placeholder="Paste or write the cover letter you sent...">{{ application.cover_letter }}</textarea>
+                    </div>
+                    <div class="form-field">
+                        <label for="d_notes">Private notes</label>
+                        <textarea name="notes" id="d_notes" rows="3" placeholder="Salary discussed, referral contact, interview rounds...">{{ application.notes }}</textarea>
+                    </div>
+                    <button type="submit" class="app-btn">Save details</button>
+                </form>
+            </div>
+
+            {% if application.notes %}
+            <div class="panel">
+                <h3>Private notes</h3>
+                <p class="panel-sub">Only you can see these.</p>
+                <div class="prose-block prose">{{ application.notes }}</div>
+            </div>
+            {% endif %}
+
+            <div class="panel">
+                <h3>Shortcuts</h3>
+                <p class="panel-sub">Jump back to the job or your resume.</p>
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                    <a href="{% url 'jobs:job_detail' application.job.pk %}" class="app-btn ghost">View job description</a>
+                    {% if application.resume %}
+                        <a href="{% url 'resumes:resume_detail' application.resume.pk %}" class="app-btn ghost">View resume used</a>
+                    {% else %}
+                        <a href="{% url 'resumes:resume_list' %}" class="app-btn ghost">Attach a resume</a>
+                    {% endif %}
+                    <a href="{% url 'jobs:job_list' %}" class="app-btn ghost">Find more jobs</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

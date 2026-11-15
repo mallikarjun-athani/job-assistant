@@ -98,3 +98,24 @@ class Profile(models.Model):
 
 	def __str__(self):
 		return f'{self.user.email} profile'
+
+
+class PasswordResetOTP(models.Model):
+	"""Store a time-limited 6-digit verification code for password reset."""
+
+	user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='password_otps')
+	code = models.CharField(max_length=6)
+	created_at = models.DateTimeField(auto_now_add=True)
+	is_used = models.BooleanField(default=False)
+
+	class Meta:
+		ordering = ['-created_at']
+
+	def __str__(self):
+		return f'OTP for {self.user.email} at {self.created_at}'
+
+	@property
+	def is_expired(self):
+		"""OTP expires after 10 minutes."""
+		from django.utils import timezone
+		return (timezone.now() - self.created_at).total_seconds() > 600

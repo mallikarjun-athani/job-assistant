@@ -1,0 +1,757 @@
+{% extends 'base.html' %}
+
+{% block title %}My Applications | AutoApply AI{% endblock %}
+
+{% block content %}
+<style>
+/* ── Layout ── */
+.apps-page { display: flex; flex-direction: column; gap: 20px; }
+
+/* ── Hero ── */
+.apps-hero {
+    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+    border-radius: 16px;
+    padding: 28px 32px;
+    color: white;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+.apps-hero h1 { margin: 0 0 4px; font-size: 1.5rem; font-weight: 700; }
+.apps-hero p  { margin: 0; opacity: 0.85; font-size: 0.9rem; }
+.hero-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border-radius: 10px;
+    padding: 12px 20px;
+    font-weight: 700;
+    font-size: 0.9rem;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+}
+.hero-btn.light { background: white; color: #4f46e5; box-shadow: 0 4px 14px rgba(0,0,0,0.15); }
+.hero-btn.light:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.2); color: #4f46e5; }
+.hero-btn.ghost { background: rgba(255,255,255,0.15); color: white; border: 1px solid rgba(255,255,255,0.4); }
+.hero-btn.ghost:hover { background: rgba(255,255,255,0.25); color: white; }
+
+/* ── Stat cards ── */
+.apps-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 14px;
+}
+.stat-tile {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+}
+.stat-tile .ico {
+    width: 40px; height: 40px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.15rem; flex-shrink: 0;
+}
+.stat-tile .val { font-size: 1.35rem; font-weight: 800; color: #0f172a; line-height: 1.1; }
+.stat-tile .lbl { font-size: 0.72rem; color: #64748b; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+.stat-tile .sub { font-size: 0.68rem; color: #94a3b8; }
+
+/* ── Toolbar: tabs + search ── */
+.toolbar {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 16px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+}
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 20px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #475569;
+    background: #f1f5f9;
+    text-decoration: none;
+    border: 1px solid transparent;
+    transition: all 0.15s;
+}
+.tab:hover { background: #e2e8f0; color: #0f172a; }
+.tab.active { background: #4f46e5; color: white; box-shadow: 0 2px 6px rgba(79,70,229,0.25); }
+.tab .cnt {
+    background: rgba(255,255,255,0.65);
+    border-radius: 20px;
+    padding: 0 6px;
+    font-size: 0.68rem;
+    font-weight: 700;
+}
+.tab.active .cnt { background: rgba(255,255,255,0.28); }
+
+.toolbar-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.toolbar-input, .toolbar-select {
+    border: 1.5px solid #e2e8f0;
+    background: #f8fafc;
+    border-radius: 9px;
+    padding: 9px 12px;
+    font-size: 0.82rem;
+    font-family: inherit;
+    color: #0f172a;
+    outline: none;
+    transition: border-color 0.15s, background 0.15s;
+}
+.toolbar-input { min-width: 200px; }
+.toolbar-input:focus, .toolbar-select:focus { border-color: #4f46e5; background: white; }
+.toolbar-btn {
+    background: #1e293b;
+    color: white;
+    border: none;
+    border-radius: 9px;
+    padding: 9px 16px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s;
+}
+.toolbar-btn:hover { background: #0f172a; }
+
+/* ── Follow-up strip ── */
+.followup-strip {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 14px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.followup-strip .fu-title { font-size: 0.82rem; font-weight: 700; color: #92400e; }
+.fu-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: white;
+    border: 1px solid #fcd34d;
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 0.75rem;
+    color: #92400e;
+    font-weight: 600;
+    text-decoration: none;
+}
+.fu-item.overdue { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
+.fu-item:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+
+/* ── Application rows ── */
+.app-list { display: flex; flex-direction: column; gap: 12px; }
+.app-row {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 18px 22px;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+.app-row:hover {
+    border-color: #c7d2fe;
+    box-shadow: 0 4px 16px rgba(79,70,229,0.08);
+    transform: translateY(-1px);
+}
+.app-logo {
+    width: 48px; height: 48px; border-radius: 10px;
+    background: #f8fafc; border: 1px solid #e2e8f0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem; font-weight: 800; color: #4f46e5;
+    flex-shrink: 0; font-family: monospace;
+}
+.app-body { flex: 1; min-width: 0; }
+.app-title {
+    margin: 0 0 3px;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #0f172a;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.app-title a { color: inherit; text-decoration: none; }
+.app-title a:hover { color: #4f46e5; }
+.app-company { color: #4f46e5; font-size: 0.82rem; font-weight: 600; margin-bottom: 6px; }
+.app-meta { display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.76rem; color: #64748b; margin-bottom: 8px; }
+.app-meta span { display: flex; align-items: center; gap: 4px; }
+.app-tags { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.mini-tag {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    color: #475569;
+    border-radius: 6px;
+    padding: 2px 8px;
+    font-size: 0.7rem;
+    font-weight: 600;
+}
+.mini-tag.fu { background: #fffbeb; border-color: #fde68a; color: #b45309; }
+.mini-tag.fu.overdue { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
+
+/* ── Status badges ── */
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border-radius: 20px;
+    padding: 4px 11px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    border: 1px solid transparent;
+    white-space: nowrap;
+}
+.st-neutral  { background: #f1f5f9; color: #475569; border-color: #e2e8f0; }
+.st-indigo   { background: #eef2ff; color: #4338ca; border-color: #c7d2fe; }
+.st-sky      { background: #e0f2fe; color: #0369a1; border-color: #bae6fd; }
+.st-violet   { background: #f5f3ff; color: #6d28d9; border-color: #ddd6fe; }
+.st-amber    { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+.st-green    { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+.st-red      { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+.st-slate    { background: #f8fafc; color: #475569; border-color: #cbd5e1; }
+
+/* ── Right block ── */
+.app-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    flex-shrink: 0;
+    min-width: 170px;
+}
+.app-dates { font-size: 0.7rem; color: #94a3b8; text-align: right; line-height: 1.5; }
+.app-actions { display: flex; gap: 8px; align-items: center; }
+
+.status-select {
+    border: 1.5px solid #e2e8f0;
+    background: #f8fafc;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 0.76rem;
+    font-family: inherit;
+    font-weight: 600;
+    color: #0f172a;
+    cursor: pointer;
+    outline: none;
+    max-width: 165px;
+}
+.status-select:focus { border-color: #4f46e5; background: white; }
+
+.link-btn {
+    background: #4f46e5;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    text-decoration: none;
+    display: inline-block;
+    transition: background 0.15s;
+    white-space: nowrap;
+}
+.link-btn:hover { background: #4338ca; color: white; }
+.link-btn.ghost { background: white; color: #475569; border: 1px solid #cbd5e1; }
+.link-btn.ghost:hover { background: #f8fafc; color: #0f172a; border-color: #94a3b8; }
+
+/* ── Empty state ── */
+.empty-state {
+    text-align: center;
+    padding: 60px 24px;
+    background: white;
+    border: 1px dashed #e2e8f0;
+    border-radius: 16px;
+    color: #64748b;
+}
+.empty-state .icon { font-size: 3rem; margin-bottom: 12px; }
+.empty-state h3 { margin: 0 0 8px; font-size: 1.1rem; color: #0f172a; }
+.empty-state p  { margin: 0 0 20px; font-size: 0.9rem; }
+
+/* ── Pagination ── */
+.page-btn {
+    padding: 7px 14px;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    color: #4f46e5;
+    text-decoration: none;
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+.page-btn.active { background: #4f46e5; color: white; border-color: #4f46e5; }
+</style>
+
+<div class="apps-page">
+
+    <!-- Hero -->
+    <div class="apps-hero">
+        <div>
+            <h1>🚀 My Applications</h1>
+            <p>
+                {% if total_count %}
+                    Tracking <strong>{{ total_count }}</strong> application{{ total_count|pluralize }} ·
+                    {{ stats.open }} in progress · {{ stats.response_rate }}% response rate
+                {% else %}
+                    Track every application you send and watch the hiring pipeline move.
+                {% endif %}
+            </p>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <a href="{% url 'jobs:job_list' %}" class="hero-btn light">🔍 Find Jobs</a>
+            <a href="{% url 'jobs:match_resume' %}" class="hero-btn ghost">🤖 Match My Resume</a>
+        </div>
+    </div>
+
+    <!-- Stat cards -->
+    <div class="apps-stats">
+        <div class="stat-tile">
+            <div class="ico" style="background:#eef2ff;color:#4f46e5;">📊</div>
+            <div>
+                <div class="val">{{ stats.total }}</div>
+                <div class="lbl">Tracked</div>
+            </div>
+        </div>
+        <div class="stat-tile">
+            <div class="ico" style="background:#e0f2fe;color:#0284c7;">📨</div>
+            <div>
+                <div class="val">{{ stats.sent }}</div>
+                <div class="lbl">Applications Sent</div>
+            </div>
+        </div>
+        <div class="stat-tile">
+            <div class="ico" style="background:#fef3c7;color:#d97706;">⏳</div>
+            <div>
+                <div class="val">{{ stats.awaiting }}</div>
+                <div class="lbl">Awaiting Reply</div>
+            </div>
+        </div>
+        <div class="stat-tile">
+            <div class="ico" style="background:#f5f3ff;color:#7c3aed;">🗣️</div>
+            <div>
+                <div class="val">{{ stats.interviews }}</div>
+                <div class="lbl">Interviews</div>
+            </div>
+        </div>
+        <div class="stat-tile">
+            <div class="ico" style="background:#ecfdf5;color:#059669;">🎉</div>
+            <div>
+                <div class="val">{{ stats.offers }}</div>
+                <div class="lbl">Offers</div>
+            </div>
+        </div>
+        <div class="stat-tile">
+            <div class="ico" style="background:#f1f5f9;color:#475569;">📈</div>
+            <div>
+                <div class="val">{{ stats.response_rate }}%</div>
+                <div class="lbl">Response Rate</div>
+                {% if stats.avg_response_days is not None %}
+                    <div class="sub">avg {{ stats.avg_response_days }}d to reply</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Follow-up reminders -->
+    {% if upcoming_follow_ups %}
+    <div class="followup-strip">
+        <span class="fu-title">📅 Follow-ups</span>
+        {% for item in upcoming_follow_ups %}
+            <a href="{% url 'applications:application_detail' item.pk %}" class="fu-item {% if item.follow_up_overdue %}overdue{% endif %}">
+                {% if item.follow_up_overdue %}⚠️{% else %}🗓️{% endif %}
+                {{ item.job.company_name|default:item.job.title }} · {{ item.follow_up_on|date:"M d" }}
+            </a>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+        <div class="tabs">
+            {% for tab in status_tabs %}
+                <a href="?status={{ tab.value }}{% if search %}&amp;q={{ search|urlencode }}{% endif %}{% if sort and sort != 'recent_activity' %}&amp;sort={{ sort }}{% endif %}"
+                   class="tab {% if tab.active %}active{% endif %}">
+                    {{ tab.icon }} {{ tab.label }}
+                    <span class="cnt">{{ tab.count }}</span>
+                </a>
+            {% endfor %}
+        </div>
+        <form method="get" class="toolbar-form">
+            <input type="hidden" name="status" value="{{ active_status }}">
+            <input type="text" name="q" value="{{ search }}" class="toolbar-input" placeholder="Search company, role or notes…">
+            <select name="sort" class="toolbar-select" onchange="this.form.submit()">
+                {% for option in sort_options %}
+                    <option value="{{ option.value }}" {% if sort == option.value %}selected{% endif %}>{{ option.label }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="toolbar-btn">Filter</button>
+        </form>
+    </div>
+
+    <!-- Rows -->
+    {% if applications %}
+    <div class="app-list">
+        {% for application in applications %}
+        <div class="app-row">
+            <div class="app-logo">{{ application.job.company_name|slice:":2"|upper|default:"CO" }}</div>
+
+            <div class="app-body">
+                <h3 class="app-title">
+                    <a href="{% url 'applications:application_detail' application.pk %}">{{ application.job.title }}</a>
+                </h3>
+                <div class="app-company">{{ application.job.company_name|default:"Company not listed" }}</div>
+                <div class="app-meta">
+                    {% if application.job.location %}
+                        <span>📍 {{ application.job.location }}</span>
+                    {% endif %}
+                    <span>🕒 {{ application.days_open }}d in pipeline</span>
+                    {% if application.job.source %}
+                        <span>🌐 {{ application.job.source }}</span>
+                    {% endif %}
+                </div>
+                <div class="app-tags">
+                    <span class="mini-tag">📮 {{ application.get_apply_channel_display }}</span>
+                    {% if application.resume %}
+                        <span class="mini-tag">📄 {{ application.resume.original_filename|truncatechars:22 }}</span>
+                    {% endif %}
+                    {% if application.match_score %}
+                        <span class="mini-tag">🎯 {{ application.match_score }}% match</span>
+                    {% endif %}
+                    {% if application.follow_up_on %}
+                        <span class="mini-tag fu {% if application.follow_up_overdue %}overdue{% endif %}">
+                            {% if application.follow_up_overdue %}⚠️{% else %}📅{% endif %}
+                            Follow up {{ application.follow_up_on|date:"M d" }}
+                        </span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="app-right">
+                <span class="status-badge st-{{ application.status_tone }}">
+                    {{ application.status_icon }} {{ application.get_status_display }}
+                </span>
+                <div class="app-dates">
+                    Tracked {{ application.applied_at|date:"M d, Y" }}<br>
+                    Updated {{ application.updated_at|timesince }} ago
+                </div>
+                <div class="app-actions">
+                    <form method="post" action="{% url 'applications:application_update_status' application.pk %}" class="status-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                        <select name="status" class="status-select" onchange="this.form.submit()" aria-label="Update status">
+                            {% for value, label in status_choices %}
+                                <option value="{{ value }}" {% if value == application.status %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </form>
+                    <a href="{% url 'applications:application_detail' application.pk %}" class="link-btn">Details</a>
+                    {% if application.job.job_url %}
+                        <a href="{{ application.job.job_url }}" target="_blank" rel="noopener noreferrer" class="link-btn ghost">Job ↗</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.paginator.num_pages > 1 %}
+    <nav style="display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;" aria-label="Pagination">
+        {% if page_obj.has_previous %}
+            <a href="?status={{ active_status }}&amp;page={{ page_obj.previous_page_number }}{% if search %}&amp;q={{ search|urlencode }}{% endif %}{% if sort and sort != 'recent_activity' %}&amp;sort={{ sort }}{% endif %}" class="page-btn">← Prev</a>
+        {% endif %}
+        {% for n in page_obj.paginator.page_range %}
+            {% if n == page_obj.number %}
+                <span class="page-btn active">{{ n }}</span>
+            {% else %}
+                <a href="?status={{ active_status }}&amp;page={{ n }}{% if search %}&amp;q={{ search|urlencode }}{% endif %}{% if sort and sort != 'recent_activity' %}&amp;sort={{ sort }}{% endif %}" class="page-btn">{{ n }}</a>
+            {% endif %}
+        {% endfor %}
+        {% if page_obj.has_next %}
+            <a href="?status={{ active_status }}&amp;page={{ page_obj.next_page_number }}{% if search %}&amp;q={{ search|urlencode }}{% endif %}{% if sort and sort != 'recent_activity' %}&amp;sort={{ sort }}{% endif %}" class="page-btn">Next →</a>
+        {% endif %}
+    </nav>
+    {% endif %}
+
+    {% else %}
+        <div class="empty-state">
+            {% if search or active_status != 'all' %}
+                <div class="icon">🔍</div>
+                <h3>No applications match this filter</h3>
+                <p>{% if search %}Nothing found for "{{ search }}".{% else %}No applications in "{{ active_status }}" yet.{% endif %}</p>
+                <a href="{% url 'applications:application_list' %}" class="link-btn">Clear filters</a>
+            {% else %}
+                <div class="icon">📮</div>
+                <h3>No applications tracked yet</h3>
+                <p>Apply to a job, then hit "Track Application" to follow resume views, recruiter replies and interviews in one place.</p>
+                <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+                    <a href="{% url 'jobs:job_list' %}" class="link-btn">🔍 Browse Jobs</a>
+                    <a href="{% url 'jobs:match_resume' %}" class="link-btn ghost">🤖 Match My Resume</a>
+                </div>
+            {% endif %}
+        </div>
+    {% endif %}
+
+</div>
+
+{# ─────────────────────────────────────────────────── #}
+{# ADZUNA LIVE-SEARCH TRACKER SECTION                   #}
+{# ─────────────────────────────────────────────────── #}
+{% if tracker_total or tracked_jobs %}
+<div class="apps-page" style="margin-top: 32px;">
+
+<style>
+/* ── Tracker section heading ── */
+.tracker-section-head {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 12px; margin-bottom: 4px;
+}
+.tracker-section-head h2 {
+    margin: 0; font-size: 1.15rem; font-weight: 700; color: #0f172a;
+    display: flex; align-items: center; gap: 8px;
+}
+/* ── Tracker filter tabs ── */
+.tracker-tabs {
+    display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px;
+}
+.tracker-tab {
+    padding: 5px 14px; border-radius: 20px; font-size: 0.78rem; font-weight: 600;
+    text-decoration: none; color: #475569; background: white;
+    border: 1.5px solid #e2e8f0; transition: all 0.15s; white-space: nowrap;
+}
+.tracker-tab:hover { border-color: #4f46e5; color: #4f46e5; }
+.tracker-tab.active { background: #4f46e5; color: white; border-color: #4f46e5; }
+/* ── Tracker table ── */
+.tracker-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.tracker-table th {
+    text-align: left; padding: 10px 14px; font-size: 0.72rem;
+    font-weight: 700; color: #94a3b8; text-transform: uppercase;
+    letter-spacing: 0.04em; border-bottom: 1px solid #f1f5f9;
+}
+.tracker-table td { padding: 12px 14px; border-bottom: 1px solid #f8fafc; vertical-align: middle; }
+.tracker-table tr:last-child td { border-bottom: none; }
+.tracker-table tr:hover td { background: #f8fafc; }
+/* ── Tracker status badges ── */
+.tbadge {
+    display: inline-flex; align-items: center; gap: 4px;
+    border-radius: 20px; padding: 3px 10px;
+    font-size: 0.72rem; font-weight: 700; border: 1px solid transparent;
+    white-space: nowrap;
+}
+.tbadge-viewed        { background:#f1f5f9; color:#475569; border-color:#cbd5e1; }
+.tbadge-clicked_apply { background:#fefce8; color:#92400e; border-color:#fde68a; }
+.tbadge-applied       { background:#eff6ff; color:#1d4ed8; border-color:#bfdbfe; }
+.tbadge-under_review  { background:#faf5ff; color:#7c3aed; border-color:#ddd6fe; }
+.tbadge-interview     { background:#fff7ed; color:#c2410c; border-color:#fed7aa; }
+.tbadge-offer         { background:#f0fdf4; color:#15803d; border-color:#bbf7d0; }
+.tbadge-rejected      { background:#fef2f2; color:#dc2626; border-color:#fecaca; }
+/* ── Manual status dropdown ── */
+.status-select {
+    border: 1.5px solid #e2e8f0; border-radius: 7px; padding: 4px 8px;
+    font-size: 0.78rem; font-family: inherit; color: #374151;
+    background: #f8fafc; cursor: pointer; outline: none;
+    transition: border-color 0.15s;
+}
+.status-select:focus { border-color: #4f46e5; background: white; }
+/* ── Timeline panel ── */
+.tracker-timeline {
+    display: none; padding: 12px 16px;
+    background: #f8fafc; border-top: 1px solid #f1f5f9;
+}
+.tracker-timeline.open { display: block; }
+.tl-item {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 6px 0; font-size: 0.8rem; color: #374151;
+}
+.tl-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #4f46e5; flex-shrink: 0; margin-top: 4px;
+}
+.tl-time { color: #94a3b8; font-size: 0.72rem; white-space: nowrap; }
+/* ── Row action button ── */
+.tl-toggle-btn {
+    background: none; border: 1px solid #e2e8f0; border-radius: 6px;
+    padding: 3px 10px; font-size: 0.75rem; color: #64748b;
+    cursor: pointer; font-family: inherit; transition: all 0.15s;
+}
+.tl-toggle-btn:hover { border-color: #4f46e5; color: #4f46e5; }
+</style>
+
+<!-- Tracker heading -->
+<div class="tracker-section-head">
+    <h2>🗂️ Live-Search Tracked Jobs
+        {% if tracker_total %}<span style="background:#eef2ff;color:#4f46e5;border-radius:20px;padding:1px 10px;font-size:0.75rem;">{{ tracker_total }}</span>{% endif %}
+    </h2>
+    <a href="{% url 'jobs:search' %}" style="font-size:0.8rem;color:#4f46e5;text-decoration:none;font-weight:600;">+ Search &amp; Track More Jobs →</a>
+</div>
+
+<!-- Tracker filter tabs -->
+<div class="tracker-tabs">
+    <a href="?tracker_status=all#tracked" class="tracker-tab {% if tracker_filter == 'all' %}active{% endif %}">
+        All <span style="opacity:0.7;">({{ tracker_total }})</span>
+    </a>
+    {% for val, label in tracked_job_status_choices %}
+    <a href="?tracker_status={{ val }}#tracked" class="tracker-tab {% if tracker_filter == val %}active{% endif %}">
+        {{ label }}
+        {% with cnt=tracker_status_counts %}
+        {% if cnt and val in cnt %}<span style="opacity:0.7;">({{ cnt|length }})</span>{% endif %}
+        {% endwith %}
+    </a>
+    {% endfor %}
+</div>
+
+<!-- Tracker table -->
+<div style="background:white;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;" id="tracked">
+{% if tracked_jobs %}
+<table class="tracker-table">
+    <thead>
+        <tr>
+            <th>Job</th>
+            <th>Company</th>
+            <th>Location</th>
+            <th>Status</th>
+            <th>Last Updated</th>
+            <th>Change Status</th>
+            <th>Timeline</th>
+        </tr>
+    </thead>
+    <tbody>
+    {% for tj in tracked_jobs %}
+    <tr id="trow-{{ tj.pk }}">
+        <td>
+            <div style="font-weight:600;color:#0f172a;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="{{ tj.title }}">
+                {% if tj.redirect_url %}<a href="{{ tj.redirect_url }}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none;border-bottom:1px dashed #c7d2fe;">{{ tj.title }}</a>{% else %}{{ tj.title }}{% endif %}
+            </div>
+            {% if tj.applied_at %}<div style="font-size:0.7rem;color:#94a3b8;margin-top:2px;">Applied: {{ tj.applied_at|date:"M d, Y" }}</div>{% endif %}
+        </td>
+        <td style="color:#4f46e5;font-weight:600;font-size:0.82rem;">{{ tj.company|default:"—" }}</td>
+        <td style="color:#64748b;font-size:0.8rem;">{{ tj.location|default:"—" }}</td>
+        <td>
+            <span class="tbadge tbadge-{{ tj.status }}" id="tbadge-{{ tj.pk }}">
+                {% if tj.status == 'viewed' %}👁{% elif tj.status == 'clicked_apply' %}⏳{% elif tj.status == 'applied' %}✅{% elif tj.status == 'under_review' %}🔍{% elif tj.status == 'interview' %}🎤{% elif tj.status == 'offer' %}🎉{% elif tj.status == 'rejected' %}❌{% endif %}
+                {{ tj.get_status_display }}
+            </span>
+        </td>
+        <td style="color:#64748b;font-size:0.78rem;white-space:nowrap;">{{ tj.updated_at|date:"M d, Y" }}</td>
+        <td>
+            <select class="status-select" onchange="trackerUpdateStatus({{ tj.pk }}, this)" title="Change status manually">
+                {% for val, label in tracked_job_status_choices %}
+                <option value="{{ val }}" {% if val == tj.status %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </td>
+        <td>
+            <button class="tl-toggle-btn" onclick="trackerToggleTimeline({{ tj.pk }}, this)" data-loaded="0">
+                📋 Timeline
+            </button>
+        </td>
+    </tr>
+    <tr id="tlrow-{{ tj.pk }}" style="display:none;">
+        <td colspan="7" style="padding:0;">
+            <div class="tracker-timeline" id="tl-{{ tj.pk }}">
+                <div style="color:#94a3b8;font-size:0.8rem;">Loading…</div>
+            </div>
+        </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<div style="padding:48px;text-align:center;color:#64748b;">
+    <div style="font-size:2rem;margin-bottom:8px;">🗺️</div>
+    <div style="font-weight:600;color:#0f172a;margin-bottom:4px;">No tracked jobs yet</div>
+    <div style="font-size:0.85rem;">View or Apply to any job in <a href="{% url 'jobs:search' %}" style="color:#4f46e5;">Find Jobs</a> to start tracking.</div>
+</div>
+{% endif %}
+</div>
+
+</div><!-- /.apps-page tracker section -->
+{% endif %}
+
+<script>
+const _CSRF = (function(){ const m = document.cookie.match(/csrftoken=([^;]+)/); return m ? m[1] : ''; })();
+
+function trackerUpdateStatus(pk, select) {
+    const newStatus = select.value;
+    fetch('/applications/tracker/applications/' + pk + '/status/', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': _CSRF },
+        credentials: 'same-origin',
+        body: JSON.stringify({ status: newStatus }),
+    })
+    .then(r => r.json())
+    .then(resp => {
+        if (!resp.ok) { alert('Could not update status.'); return; }
+        // Update badge
+        const badge = document.getElementById('tbadge-' + pk);
+        if (badge) {
+            const icons = { viewed:'👁', clicked_apply:'⏳', applied:'✅', under_review:'🔍', interview:'🎤', offer:'🎉', rejected:'❌' };
+            const labels = { viewed:'Viewed', clicked_apply:'Clicked Apply', applied:'Applied', under_review:'Under Review', interview:'Interview', offer:'Offer', rejected:'Rejected' };
+            badge.className = 'tbadge tbadge-' + newStatus;
+            badge.textContent = (icons[newStatus] || '') + ' ' + (labels[newStatus] || newStatus);
+        }
+    })
+    .catch(() => alert('Network error. Please try again.'));
+}
+
+function trackerToggleTimeline(pk, btn) {
+    const tlRow = document.getElementById('tlrow-' + pk);
+    const tlDiv = document.getElementById('tl-' + pk);
+    const isOpen = tlRow.style.display !== 'none';
+    if (isOpen) {
+        tlRow.style.display = 'none';
+        btn.textContent = '📋 Timeline';
+        return;
+    }
+    tlRow.style.display = '';
+    tlDiv.classList.add('open');
+    btn.textContent = '▲ Hide';
+
+    if (btn.dataset.loaded === '1') return;
+    btn.dataset.loaded = '1';
+
+    fetch('/applications/tracker/applications/' + pk + '/timeline/', {
+        credentials: 'same-origin',
+    })
+    .then(r => r.json())
+    .then(resp => {
+        if (!resp.ok || !resp.events.length) {
+            tlDiv.innerHTML = '<div style="color:#94a3b8;font-size:0.8rem;padding:4px 0;">No events yet.</div>';
+            return;
+        }
+        tlDiv.innerHTML = resp.events.map(ev => `
+            <div class="tl-item">
+                <div class="tl-dot"></div>
+                <div>
+                    <span style="font-weight:600;">${ev.status_display}</span>
+                    ${ev.note ? '<span style="color:#64748b;"> — ' + ev.note + '</span>' : ''}
+                    <div class="tl-time">${new Date(ev.created_at).toLocaleString()}</div>
+                </div>
+            </div>
+        `).join('');
+    })
+    .catch(() => { tlDiv.innerHTML = '<div style="color:#dc2626;font-size:0.8rem;">Failed to load timeline.</div>'; });
+}
+</script>
+
+{% endblock %}

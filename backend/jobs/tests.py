@@ -73,8 +73,27 @@ class JobDiscoveryTests(TestCase):
             },
         ]
 
-        with patch('jobs.views.AdzunaJobProvider') as provider_class:
-            provider_class.return_value = mock_provider
+        with patch('jobs.views.discover_jobs_for_user') as mock_discover:
+            mock_discover.return_value = (2, Job.objects.none(), ['Python'], 'Bangalore')
+            # Pre-create the jobs so assertContains and count checks work
+            for job_data in mock_provider.search_jobs.return_value:
+                Job.objects.update_or_create(
+                    provider=job_data['provider'],
+                    external_id=job_data['external_id'],
+                    defaults={
+                        'title': job_data['title'],
+                        'company_name': job_data['company_name'],
+                        'location': job_data['location'],
+                        'description': job_data['description'],
+                        'job_url': job_data['job_url'],
+                        'employment_type': job_data['employment_type'],
+                        'experience_level': job_data['experience_level'],
+                        'salary_min': job_data['salary_min'],
+                        'salary_max': job_data['salary_max'],
+                        'salary_currency': job_data['salary_currency'],
+                        'source': job_data['source'],
+                    },
+                )
             self.client.force_login(self.user)
             response = self.client.post(reverse('jobs:discover'))
 
@@ -226,9 +245,12 @@ class JobDiscoveryTests(TestCase):
 
             AdzunaJobProvider().search_jobs('Python Developer', location='Bangalore')
 
-    @patch('jobs.views.AdzunaJobProvider')
-    def test_empty_results_are_handled(self, provider_class):
-        provider_class.return_value.search_jobs.return_value = []
+    @patch('jobs.providers.RemotiveJobProvider')
+    @patch('jobs.providers.ArbeitnowJobProvider')
+    @patch('jobs.providers.AdzunaJobProvider')
+    def test_empty_results_are_handled(self, adzuna_class, arbeitnow_class, remotive_class):
+        for provider_class in (adzuna_class, arbeitnow_class, remotive_class):
+            provider_class.return_value.search_jobs.return_value = []
         self.client.force_login(self.user)
 
         response = self.client.post(reverse('jobs:discover'))
@@ -297,8 +319,73 @@ class JobDiscoveryTests(TestCase):
             )
         self.client.force_login(self.user)
 
+        first_page = self.client.get(reverse('jobs:job_list'))
         response = self.client.get(reverse('jobs:job_list') + '?page=2')
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Page 2')
-        self.assertContains(response, 'Job 10')
+        # Jobs are listed most recently seen first, so page 1 holds Job 14..Job 5
+        # and page 2 holds the remaining Job 4..Job 0.
+        self.assertContains(response, 'Job 0')
+        self.assertNotContains(response, 'Job 14')
+        self.assertNotContains(first_page, 'Job 0')
+
+    def test_job_list_never_offers_tracking_and_links_tracked_jobs_to_applications(self):
+        tracked_job = Job.objects.create(
+            provider='adzuna',
+            external_id='tracked-1',
+            title='Tracked Job',
+            company_name='Alpha Labs',
+            location='Bangalore',
+            description='Already applied',
+            job_url='https://example.com/jobs/tracked',
+            source='Adzuna',
+        )
+        new_job = Job.objects.create(
+            provider='adzuna',
+            external_id='new-1',
+            title='New Job',
+            company_name='Beta Labs',
+            location='Bangalore',
+            description='Not applied yet',
+            job_url='https://example.com/jobs/new',
+            source='Adzuna',
+        )
+        self.client.force_login(self.user)
+        self.client.post(reverse('applications:track', args=[tracked_job.pk]))
+
+        response = self.client.get(reverse('jobs:job_list'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'Track Application')
+        self.assertNotContains(response, 'I have applied')
+        self.assertContains(response, 'View Tracking', count=1)
+        self.assertContains(response, 'Tracked')
+        self.assertContains(response, reverse('jobs:job_detail', args=[new_job.pk]))
+
+    def test_job_detail_requires_applied_confirmation_before_tracking(self):
+        job = Job.objects.create(
+            provider='adzuna',
+            external_id='detail-1',
+            title='Backend Engineer',
+            company_name='Alpha Labs',
+            location='Bangalore',
+            description='Build Python services',
+            job_url='https://example.com/jobs/detail-1',
+            source='Adzuna',
+        )
+        self.client.force_login(self.user)
+
+        before_tracking = self.client.get(reverse('jobs:job_detail', args=[job.pk]))
+        self.assertNotContains(before_tracking, 'Track Application')
+        self.assertContains(before_tracking, 'Apply on Company Site')
+        self.assertContains(before_tracking, 'I have applied')
+
+        self.client.post(reverse('applications:track', args=[job.pk]))
+        after_tracking = self.client.get(reverse('jobs:job_detail', args=[job.pk]))
+
+        self.assertNotContains(after_tracking, 'Track Application')
+        self.assertNotContains(after_tracking, 'I have applied')
+        self.assertNotContains(after_tracking, 'Apply on Company Site')
+        self.assertContains(after_tracking, 'Application Sent')
+        self.assertContains(after_tracking, 'View Tracking')

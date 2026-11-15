@@ -1,20 +1,483 @@
-{% extends "base.html" %}
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sign In | AutoApply AI</title>
+    <meta name="description" content="Sign in to your AutoApply AI career workspace.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            background: #050816;
+            color: #e2e8f0;
+            overflow: hidden;
+        }
 
-{% block title %}Login | AI Job Application Assistant{% endblock %}
+        /* ── Left Panel – Branding ── */
+        .auth-left {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 48px;
+            position: relative;
+            overflow: hidden;
+        }
+        .auth-left::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(ellipse 80% 60% at 30% 20%, rgba(99, 102, 241, 0.3), transparent),
+                radial-gradient(ellipse 60% 50% at 70% 80%, rgba(168, 85, 247, 0.2), transparent);
+        }
+        .auth-left-grid {
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(99, 102, 241, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(99, 102, 241, 0.04) 1px, transparent 1px);
+            background-size: 50px 50px;
+        }
+        .auth-left-content {
+            position: relative;
+            z-index: 1;
+            max-width: 440px;
+            text-align: center;
+        }
+        .auth-brand {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            margin-bottom: 48px;
+            text-decoration: none;
+        }
+        .auth-brand-icon {
+            width: 52px;
+            height: 52px;
+            background: linear-gradient(135deg, #6366f1, #a855f7);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            box-shadow: 0 8px 30px rgba(99, 102, 241, 0.35);
+        }
+        .auth-brand-name {
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #f1f5f9, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .auth-left-content h2 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            line-height: 1.2;
+            margin-bottom: 20px;
+            color: #f1f5f9;
+        }
+        .auth-left-content h2 span {
+            background: linear-gradient(135deg, #818cf8, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .auth-left-content p {
+            font-size: 1.05rem;
+            color: #94a3b8;
+            line-height: 1.7;
+            margin-bottom: 40px;
+        }
+        .trust-badges {
+            display: flex;
+            justify-content: center;
+            gap: 32px;
+            flex-wrap: wrap;
+        }
+        .trust-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+            color: #64748b;
+            font-weight: 500;
+        }
+        .trust-badge-icon {
+            width: 32px;
+            height: 32px;
+            background: rgba(99, 102, 241, 0.1);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+        }
 
-{% block content %}
-    <section class="auth-layout auth-layout-single">
-        <div class="form-panel">
-            <p class="eyebrow">Welcome back</p>
-            <h1>Log in</h1>
-            <p class="description">Continue to your career workspace.</p>
-            <form method="post">
-                {% csrf_token %}
-                {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
-                {% include "partials/form_fields.html" with form=form %}
-                <button class="button button-primary button-wide" type="submit">Log in</button>
-            </form>
-            <p class="form-footer">New here? <a href="{% url 'register' %}">Create an account</a></p>
+        /* Floating orbs on left panel */
+        .left-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(60px);
+            animation: float-orb 15s infinite ease-in-out;
+            z-index: 0;
+        }
+        .left-orb-1 { width: 200px; height: 200px; background: rgba(99, 102, 241, 0.3); top: 10%; left: 10%; animation-delay: 0s; }
+        .left-orb-2 { width: 150px; height: 150px; background: rgba(168, 85, 247, 0.25); bottom: 15%; right: 20%; animation-delay: -5s; }
+        @keyframes float-orb {
+            0%, 100% { transform: translate(0, 0); }
+            50% { transform: translate(30px, -25px); }
+        }
+
+        /* ── Right Panel – Form ── */
+        .auth-right {
+            width: 520px;
+            min-width: 420px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 48px 56px;
+            background: #0f172a;
+            border-left: 1px solid rgba(99, 102, 241, 0.1);
+            position: relative;
+        }
+        .auth-right::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, #6366f1, #a855f7, #ec4899);
+        }
+
+        .form-header {
+            margin-bottom: 36px;
+        }
+        .form-header h1 {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: #f1f5f9;
+            margin-bottom: 8px;
+        }
+        .form-header p {
+            color: #64748b;
+            font-size: 0.95rem;
+        }
+
+        /* Form Styles */
+        .auth-form { display: flex; flex-direction: column; gap: 20px; }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+        .input-group label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #94a3b8;
+        }
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .input-icon {
+            position: absolute;
+            left: 14px;
+            font-size: 1rem;
+            color: #475569;
+            pointer-events: none;
+            z-index: 2;
+        }
+        .input-wrapper input {
+            width: 100%;
+            padding: 13px 14px 13px 44px;
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(99, 102, 241, 0.15);
+            border-radius: 12px;
+            color: #f1f5f9;
+            font-size: 0.95rem;
+            font-family: inherit;
+            transition: all 0.25s;
+            outline: none;
+        }
+        .input-wrapper input:focus {
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+            background: rgba(30, 41, 59, 1);
+        }
+        .input-wrapper input::placeholder {
+            color: #475569;
+        }
+
+        /* Password toggle */
+        .toggle-password {
+            position: absolute;
+            right: 14px;
+            background: none;
+            border: none;
+            color: #475569;
+            cursor: pointer;
+            font-size: 1rem;
+            padding: 4px;
+            transition: color 0.2s;
+            z-index: 2;
+        }
+        .toggle-password:hover { color: #818cf8; }
+
+        /* Forgot password row */
+        .form-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .remember-me {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+        .remember-me input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #6366f1;
+            cursor: pointer;
+        }
+        .remember-me span {
+            font-size: 0.85rem;
+            color: #94a3b8;
+        }
+        .forgot-link {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #818cf8;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+        .forgot-link:hover {
+            color: #a78bfa;
+            text-decoration: underline;
+        }
+
+        /* Submit Button */
+        .btn-submit {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 700;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(135deg, #6366f1, #7c3aed);
+            color: white;
+            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.35);
+        }
+        .btn-submit:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 30px rgba(99, 102, 241, 0.5);
+        }
+        .btn-submit:active {
+            transform: translateY(0);
+        }
+
+        /* Divider */
+        .auth-divider {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin: 8px 0;
+        }
+        .auth-divider::before,
+        .auth-divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: rgba(99, 102, 241, 0.12);
+        }
+        .auth-divider span {
+            font-size: 0.8rem;
+            color: #475569;
+            font-weight: 500;
+        }
+
+        /* Footer link */
+        .auth-footer {
+            text-align: center;
+            font-size: 0.9rem;
+            color: #64748b;
+        }
+        .auth-footer a {
+            color: #818cf8;
+            font-weight: 600;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+        .auth-footer a:hover {
+            color: #a78bfa;
+            text-decoration: underline;
+        }
+
+        /* Error Messages */
+        .form-errors {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.25);
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-size: 0.85rem;
+            color: #fca5a5;
+            line-height: 1.5;
+        }
+        .form-errors ul { list-style: none; padding: 0; margin: 0; }
+        .form-errors li { padding: 2px 0; }
+
+        .field-error {
+            color: #fca5a5;
+            font-size: 0.8rem;
+            margin-top: 4px;
+        }
+        .field-help {
+            color: #475569;
+            font-size: 0.78rem;
+            margin-top: 4px;
+            line-height: 1.4;
+        }
+
+        /* ── Responsive ── */
+        @media (max-width: 900px) {
+            body { flex-direction: column; overflow: auto; }
+            .auth-left { min-height: 40vh; padding: 32px 24px; }
+            .auth-right {
+                width: 100%;
+                min-width: unset;
+                padding: 32px 24px;
+                border-left: none;
+                border-top: 1px solid rgba(99, 102, 241, 0.1);
+            }
+            .auth-left-content h2 { font-size: 1.6rem; }
+            .trust-badges { gap: 16px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Left Panel -->
+<div class="auth-left">
+    <div class="auth-left-grid"></div>
+    <div class="left-orb left-orb-1"></div>
+    <div class="left-orb left-orb-2"></div>
+    <div class="auth-left-content">
+        <a href="{% url 'home' %}" class="auth-brand">
+            <div class="auth-brand-icon">💼</div>
+            <span class="auth-brand-name">AutoApply AI</span>
+        </a>
+        <h2>Welcome Back to<br><span>Your Career Hub</span></h2>
+        <p>Sign in to access your AI-powered job search dashboard, manage applications, and land your dream role faster.</p>
+        <div class="trust-badges">
+            <div class="trust-badge">
+                <div class="trust-badge-icon">🔒</div>
+                Secure Login
+            </div>
+            <div class="trust-badge">
+                <div class="trust-badge-icon">⚡</div>
+                Instant Access
+            </div>
+            <div class="trust-badge">
+                <div class="trust-badge-icon">🤖</div>
+                AI-Powered
+            </div>
         </div>
-    </section>
-{% endblock %}
+    </div>
+</div>
+
+<!-- Right Panel – Login Form -->
+<div class="auth-right">
+    <div class="form-header">
+        <h1>Sign In</h1>
+        <p>Enter your credentials to access your workspace</p>
+    </div>
+
+    <form method="post" class="auth-form" novalidate>
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+        <div class="form-errors">
+            {{ form.non_field_errors }}
+        </div>
+        {% endif %}
+
+        <div class="input-group">
+            <label for="id_username">Email Address</label>
+            <div class="input-wrapper">
+                <span class="input-icon">✉️</span>
+                <input type="email" name="username" id="id_username"
+                       placeholder="you@example.com"
+                       value="{{ form.username.value|default:'' }}"
+                       autocomplete="email" required>
+            </div>
+            {% for error in form.username.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+        </div>
+
+        <div class="input-group">
+            <label for="id_password">Password</label>
+            <div class="input-wrapper">
+                <span class="input-icon">🔑</span>
+                <input type="password" name="password" id="id_password"
+                       placeholder="Enter your password"
+                       autocomplete="current-password" required>
+                <button type="button" class="toggle-password" onclick="togglePwd()" title="Toggle visibility" aria-label="Toggle password visibility">
+                    <span id="eyeIcon">👁️</span>
+                </button>
+            </div>
+            {% for error in form.password.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+        </div>
+
+        <div class="form-row">
+            <label class="remember-me">
+                <input type="checkbox" name="remember">
+                <span>Remember me</span>
+            </label>
+            <a href="{% url 'forgot_password' %}" class="forgot-link">Forgot Password?</a>
+        </div>
+
+        <button type="submit" class="btn-submit">
+            Sign In →
+        </button>
+    </form>
+
+    <div class="auth-divider"><span>New to AutoApply AI?</span></div>
+
+    <p class="auth-footer">
+        <a href="{% url 'register' %}">Create a free account →</a>
+    </p>
+</div>
+
+<script>
+    function togglePwd() {
+        const inp = document.getElementById('id_password');
+        const icon = document.getElementById('eyeIcon');
+        if (inp.type === 'password') {
+            inp.type = 'text';
+            icon.textContent = '🙈';
+        } else {
+            inp.type = 'password';
+            icon.textContent = '👁️';
+        }
+    }
+</script>
+
+</body>
+</html>

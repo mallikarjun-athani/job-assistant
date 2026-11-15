@@ -1,7 +1,13 @@
+from unittest.mock import patch
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
+
+from applications.models import ApplicationStatus, JobApplication
+from jobs.models import Job
+from notifications.models import JobAlert
+from resumes.models import CoverLetter, Resume, ResumeScore
 
 from .models import Profile, User, validate_profile_picture_size
 
@@ -87,9 +93,154 @@ class AccountFlowTests(TestCase):
 
         response = self.client.get(reverse('dashboard'))
 
-        self.assertContains(response, 'Welcome, Taylor')
+        self.assertContains(response, 'Taylor')
         self.assertContains(response, 'person@example.com')
-        self.assertContains(response, 'Resume Analysis')
+
+    def test_dashboard_handles_job_alert_without_last_checked_date(self):
+        user = self.create_user(email='alert@example.com')
+        Profile.objects.create(user=user)
+        JobAlert.objects.create(
+            user=user,
+            keywords='Python, Django',
+            location='Bengaluru',
+        )
+        self.client.force_login(user)
+
+        response = self.client.get(reverse('dashboard'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Scanning')
+
+    def test_dashboard_lists_a_score_for_every_uploaded_resume(self):
+        user = self.create_user()
+        self.client.force_login(user)
+        first_resume = Resume.objects.create(
+            user=user,
+            file=SimpleUploadedFile('first.pdf', b'%PDF-1.7 test'),
+            original_filename='first.pdf',
+            file_type=Resume.FileType.PDF,
+            file_size=2048,
+            extracted_text='Jordan Candidate',
+        )
+        second_resume = Resume.objects.create(
+            user=user,
+            file=SimpleUploadedFile('second.pdf', b'%PDF-1.7 test'),
+            original_filename='second.pdf',
+            file_type=Resume.FileType.PDF,
+            file_size=4096,
+            extracted_text='Jordan Candidate',
+        )
+        ResumeScore.objects.create(resume=first_resume, status=ResumeScore.Status.SCORED, score=58)
+        ResumeScore.objects.create(resume=second_resume, status=ResumeScore.Status.SCORED, score=95)
+
+        response = self.client.get(reverse('dashboard'))
+
+        self.assertContains(response, 'first.pdf')
+        self.assertContains(response, '58')
+        self.assertContains(response, 'second.pdf')
+        self.assertContains(response, '95')
+        self.assertEqual(len(response.context['scored_resumes']), 2)
+
+    def test_dashboard_explains_scoring_when_not_configured(self):
+        user = self.create_user()
+        self.client.force_login(user)
+        Resume.objects.create(
+            user=user,
+            file=SimpleUploadedFile('first.pdf', b'%PDF-1.7 test'),
+            original_filename='first.pdf',
+            file_type=Resume.FileType.PDF,
+            file_size=2048,
+            extracted_text='Jordan Candidate',
+        )
+
+        with patch('accounts.views.is_resume_scoring_configured', return_value=False):
+            response = self.client.get(reverse('dashboard'))
+
+        self.assertContains(response, '@veriworkly/ats-engine')
+        self.assertFalse(response.context['scoring_configured'])
+
+    def test_dashboard_stat_cards_reflect_real_database_counts(self):
+        user = self.create_user(first_name='Taylor')
+        Profile.objects.create(user=user)
+        self.client.force_login(user)
+
+        response = self.client.get(reverse('dashboard'))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['applications_sent_count'], 0)
+        self.assertEqual(response.context['active_application_count'], 0)
+        self.assertEqual(response.context['resume_count'], 0)
+        self.assertEqual(response.context['cover_letter_count'], 0)
+        self.assertIsInstance(response.context['average_match_score'], int)
+        self.assertNotContains(response, 'Mallikarjun_Resume.pdf')
+        self.assertNotContains(response, 'Uploaded on 20 Sep 2026')
+
+        other_user = self.create_user(email='other@example.com')
+        CoverLetter.objects.create(
+            user=other_user,
+            job_description='Backend role',
+            content='Dear hiring manager',
+        )
+        JobApplication.objects.create(
+            user=other_user,
+            job=Job.objects.create(
+                provider='adzuna',
+                external_id='stat-1',
+                title='Backend Engineer',
+                company_name='Alpha Labs',
+                location='Bangalore',
+                description='Python and Django work',
+                job_url='https://example.com/jobs/stat-1',
+                source='Adzuna',
+            ),
+            status=ApplicationStatus.APPLIED,
+        )
+
+        response = self.client.get(reverse('dashboard'))
+
+        self.assertEqual(response.context['applications_sent_count'], 0)
+        self.assertEqual(response.context['cover_letter_count'], 0)
+
+        own_job = Job.objects.create(
+            provider='adzuna',
+            external_id='stat-2',
+            title='Django Developer',
+            company_name='Beta Labs',
+            location='Bangalore',
+            description='Python Django PostgreSQL role',
+            job_url='https://example.com/jobs/stat-2',
+            source='Adzuna',
+        )
+        JobApplication.objects.create(
+            user=user,
+            job=own_job,
+            status=ApplicationStatus.APPLIED,
+        )
+        JobApplication.objects.create(
+            user=user,
+            job=Job.objects.create(
+                provider='adzuna',
+                external_id='stat-3',
+                title='Data Engineer',
+                company_name='Gamma Labs',
+                location='Remote',
+                description='Pipeline work',
+                job_url='https://example.com/jobs/stat-3',
+                source='Adzuna',
+            ),
+            status=ApplicationStatus.PREPARED,
+        )
+        CoverLetter.objects.create(
+            user=user,
+            job_description='Django role',
+            content='Dear team',
+        )
+
+        response = self.client.get(reverse('dashboard'))
+
+        self.assertEqual(response.context['applications_sent_count'], 1)
+        self.assertEqual(response.context['active_application_count'], 1)
+        self.assertEqual(response.context['cover_letter_count'], 1)
+        self.assertContains(response, '1 active in pipeline')
 
     def test_profile_update_changes_only_profile_fields(self):
         user = self.create_user(first_name='Taylor', last_name='Reed')
@@ -111,7 +262,7 @@ class AccountFlowTests(TestCase):
             },
         )
 
-        self.assertRedirects(response, reverse('profile'))
+        self.assertRedirects(response, reverse('dashboard'))
         user.refresh_from_db()
         user.profile.refresh_from_db()
         self.assertEqual(user.first_name, 'Jordan')
