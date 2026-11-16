@@ -28,16 +28,39 @@ if not SECRET_KEY:
     raise ImproperlyConfigured('Set SECRET_KEY in the project root .env file.')
 
 DEBUG = os.getenv('DEBUG', 'False').lower() in ('true', '1', 'yes')
-ALLOWED_HOSTS = ['localhost', '127.0.0.1', '.onrender.com']
+
+ALLOWED_HOSTS = [
+    'localhost',
+    '127.0.0.1',
+    '.onrender.com',
+    '.railway.app',
+    '.up.railway.app',
+]
+RAILWAY_PUBLIC_DOMAIN = os.getenv('RAILWAY_PUBLIC_DOMAIN')
+if RAILWAY_PUBLIC_DOMAIN:
+    ALLOWED_HOSTS.append(RAILWAY_PUBLIC_DOMAIN)
+
 RENDER_EXTERNAL_HOSTNAME = os.getenv('RENDER_EXTERNAL_HOSTNAME')
 if RENDER_EXTERNAL_HOSTNAME:
     ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
 
+ENV_ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS')
+if ENV_ALLOWED_HOSTS:
+    ALLOWED_HOSTS.extend([h.strip() for h in ENV_ALLOWED_HOSTS.split(',') if h.strip()])
+
 CSRF_TRUSTED_ORIGINS = [
     'https://*.onrender.com',
+    'https://*.railway.app',
+    'https://*.up.railway.app',
 ]
+if RAILWAY_PUBLIC_DOMAIN:
+    CSRF_TRUSTED_ORIGINS.append(f'https://{RAILWAY_PUBLIC_DOMAIN}')
 if RENDER_EXTERNAL_HOSTNAME:
     CSRF_TRUSTED_ORIGINS.append(f'https://{RENDER_EXTERNAL_HOSTNAME}')
+
+ENV_CSRF = os.getenv('CSRF_TRUSTED_ORIGINS')
+if ENV_CSRF:
+    CSRF_TRUSTED_ORIGINS.extend([c.strip() for c in ENV_CSRF.split(',') if c.strip()])
 
 
 GROQ_API_KEY = os.getenv('GROQ_API_KEY', '')
@@ -56,16 +79,6 @@ VERIWORKLY_API_KEY = os.getenv('VERIWORKLY_API_KEY', '')
 
 # Application definition
 
-ALLOWED_HOSTS = ['localhost', '127.0.0.1', '.onrender.com']
-RENDER_EXTERNAL_HOSTNAME = os.getenv('RENDER_EXTERNAL_HOSTNAME')
-if RENDER_EXTERNAL_HOSTNAME:
-    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
-
-CSRF_TRUSTED_ORIGINS = [
-    'https://*.onrender.com',
-]
-if RENDER_EXTERNAL_HOSTNAME:
-    CSRF_TRUSTED_ORIGINS.append(f'https://{RENDER_EXTERNAL_HOSTNAME}')
 AUTH_USER_MODEL = 'accounts.User'
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'dashboard'
@@ -167,8 +180,8 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
-STATIC_URL = 'static/'
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+STATIC_URL = '/static/'
+STATICFILES_STORAGE = 'whitenoise.storage.CompressedStaticFilesStorage'
 STATICFILES_DIRS = [PROJECT_ROOT / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 

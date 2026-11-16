@@ -1,0 +1,16 @@
+[phases.setup]
+nixPkgs = ["python312", "nodejs_22"]
+
+[phases.install]
+cmds = [
+  "npm install --omit=dev",
+  "pip install -r requirements.txt"
+]
+
+[phases.build]
+cmds = [
+  "python backend/manage.py collectstatic --no-input"
+]
+
+[start]
+cmd = "python backend/manage.py migrate && gunicorn --chdir backend config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 120"
