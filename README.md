@@ -3,6 +3,9 @@
 ## Overview
 A full-stack AI-powered platform for analyzing resumes, matching candidates with jobs, generating job-specific resumes and cover letters, and tracking applications.
 
+## Live Demo:
+https://ai-job-assistant-p82s.onrender.com/
+
 ## Current Phase
 Phase 5 - Real Job Discovery
 
