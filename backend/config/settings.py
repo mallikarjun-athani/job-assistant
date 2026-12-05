@@ -79,6 +79,23 @@ VERIWORKLY_API_KEY = os.getenv('VERIWORKLY_API_KEY', '')
 
 # Application definition
 
+INSTALLED_APPS = [
+    'django.contrib.admin',
+    'django.contrib.auth',
+    'django.contrib.contenttypes',
+    'django.contrib.sessions',
+    'django.contrib.messages',
+    'django.contrib.staticfiles',
+    'accounts.apps.AccountsConfig',
+    'resumes.apps.ResumesConfig',
+    'jobs.apps.JobsConfig',
+    'applications.apps.ApplicationsConfig',
+    'matching.apps.MatchingConfig',
+    'ai_assistant.apps.AiAssistantConfig',
+    'notifications.apps.NotificationsConfig',
+    'store.apps.StoreConfig',
+]
+
 AUTH_USER_MODEL = 'accounts.User'
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'dashboard'
